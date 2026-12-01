@@ -1,0 +1,80 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Route {
+  id          Int             @id @default(autoincrement())
+  name        String
+  description String?         @db.Text
+  distance    Float
+  difficulty  Difficulty      @default(MODERATE)
+  status      RouteStatus     @default(DRAFT)
+  startPoint  String
+  endPoint    String
+  mapUrl      String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  checkpoints Checkpoint[]
+  photos      RoutePhoto[]
+  categories  RouteCategory[]
+
+  @@map("routes")
+}
+
+enum Difficulty {
+  EASY
+  MODERATE
+  HARD
+  EXTREME
+}
+
+enum RouteStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Checkpoint {
+  id          Int      @id @default(autoincrement())
+  routeId     Int
+  route       Route    @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  latitude    Float
+  longitude   Float
+  orderIndex  Int
+  type        String   @default("checkpoint")
+  createdAt   DateTime @default(now())
+
+  @@index([routeId])
+  @@map("checkpoints")
+}
+
+model RoutePhoto {
+  id        Int      @id @default(autoincrement())
+  routeId   Int
+  route     Route    @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  url       String
+  caption   String?
+  createdAt DateTime @default(now())
+
+  @@index([routeId])
+  @@map("route_photos")
+}
+
+model RouteCategory {
+  id           Int      @id @default(autoincrement())
+  routeId      Int
+  route        Route    @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  categoryName String
+  distance     Float
+  createdAt    DateTime @default(now())
+
+  @@index([routeId])
+  @@map("route_categories")
+}
