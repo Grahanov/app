@@ -1,0 +1,1 @@
+import{a as t}from"./api-DlZQDSOM.js";async function a(e={}){return(await t.get("/events",{params:e})).data}async function o(e){return(await t.get(`/events/${e}`)).data}async function r(e){return(await t.get(`/events/${e}/categories`)).data}export{o as a,r as b,a as g};
