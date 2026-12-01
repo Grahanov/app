@@ -1,62 +1,36 @@
 import prisma from '../config/database.js'
 import { successResponse, errorResponse } from '../utils/response.js'
 
-// POST /api/events
-export const createEvent = async (req, res) => {
-  try {
-    const {
-      name, slug, description, location,
-      startDate, endDate, registrationStart, registrationEnd,
-      status, maxParticipants, imageUrl, categories
-    } = req.body
-
-    if (!name || !slug || !description || !location || !startDate || !endDate ||
-        !registrationStart || !registrationEnd || !maxParticipants) {
-      return errorResponse(res, 'Missing required event fields', 400)
-    }
-
-    const existing = await prisma.event.findUnique({ where: { slug } })
-    if (existing) {
-      return errorResponse(res, 'Slug already in use', 409)
-    }
-
-    const event = await prisma.event.create({
-      data: {
-        name,
-        slug,
-        description,
-        location,
-        startDate: new Date(startDate),
-        endDate: new Date(endDate),
-        registrationStart: new Date(registrationStart),
-        registrationEnd: new Date(registrationEnd),
-        status: status || 'DRAFT',
-        maxParticipants: parseInt(maxParticipants),
-        imageUrl: imageUrl || null,
-        categories: categories && categories.length
-          ? {
-              create: categories.map(c => ({
-                name: c.name,
-                description: c.description || null,
-                distance: parseFloat(c.distance),
-                price: c.price,
-                maxQuota: parseInt(c.maxQuota),
-                isActive: c.isActive !== undefined ? c.isActive : true
-              }))
-            }
-          : undefined
-      },
-      include: { categories: true }
-    })
-
-    return successResponse(res, { event }, 'Event created', 201)
-  } catch (err) {
-    console.error(err)
-    return errorResponse(res, 'Failed to create event', 500)
+/**
+ * Determine the pricing tier for a category based on current date.
+ * Returns 'EARLY_BIRD', 'LATE', or 'REGULAR'.
+ */
+function getPricingTier(category) {
+  const now = Date.now()
+  if (category.earlyBirdUntil && now < new Date(category.earlyBirdUntil).getTime()) {
+    return 'EARLY_BIRD'
   }
+  if (category.lateFrom && now >= new Date(category.lateFrom).getTime()) {
+    return 'LATE'
+  }
+  return 'REGULAR'
 }
 
-// GET /api/events?page=1&limit=10&status=PUBLISHED
+/**
+ * Get the current price for a category based on the pricing tier.
+ */
+function getCurrentPrice(category) {
+  const tier = getPricingTier(category)
+  if (tier === 'EARLY_BIRD' && category.earlyBirdPrice != null) {
+    return category.earlyBirdPrice
+  }
+  if (tier === 'LATE' && category.latePrice != null) {
+    return category.latePrice
+  }
+  return category.regularPrice
+}
+
+// GET /api/events?page=1&limit=10&status=REGISTRATION_OPEN
 export const getEvents = async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page) || 1)
@@ -72,8 +46,25 @@ export const getEvents = async (req, res) => {
         where,
         skip,
         take: limit,
-        orderBy: { startDate: 'asc' },
-        include: { categories: { where: { isActive: true } } }
+        orderBy: { createdAt: 'desc' },
+        include: {
+          categories: {
+            where: { isActive: true },
+            select: {
+              id: true,
+              name: true,
+              distance: true,
+              earlyBirdPrice: true,
+              earlyBirdUntil: true,
+              regularPrice: true,
+              latePrice: true,
+              lateFrom: true,
+              maxParticipants: true,
+              currentCount: true,
+              currency: true,
+            }
+          }
+        }
       })
     ])
 
@@ -94,21 +85,111 @@ export const getEventBySlug = async (req, res) => {
 
     const event = await prisma.event.findUnique({
       where: { slug },
-      include: { categories: { where: { isActive: true } } }
+      include: {
+        categories: {
+          where: { isActive: true },
+          orderBy: { distance: 'asc' }
+        }
+      }
     })
 
     if (!event) {
       return errorResponse(res, 'Event not found', 404)
     }
 
-    return successResponse(res, { event }, 'Event fetched')
+    // Annotate each category with pricing tier and currentPrice
+    const categoriesWithPricing = event.categories.map(cat => {
+      const pricingTier = getPricingTier(cat)
+      const currentPrice = getCurrentPrice(cat)
+      return { ...cat, pricingTier, currentPrice }
+    })
+
+    return successResponse(res, { event: { ...event, categories: categoriesWithPricing } }, 'Event fetched')
   } catch (err) {
     console.error(err)
     return errorResponse(res, 'Failed to fetch event', 500)
   }
 }
 
-// PUT /api/events/:id
+// POST /api/admin/events
+export const createEvent = async (req, res) => {
+  try {
+    const {
+      name, slug, description, shortDesc,
+      location, locationDetail, province,
+      eventDate, startDate, endDate,
+      registrationOpenDate, registrationCloseDate,
+      registrationStart, registrationEnd,
+      status, maxParticipants,
+      bannerUrl, logoUrl, imageUrl,
+      website, contactEmail, contactPhone, instagramHandle,
+      categories
+    } = req.body
+
+    if (!name || !slug || !description || !location) {
+      return errorResponse(res, 'Missing required event fields: name, slug, description, location', 400)
+    }
+
+    const existing = await prisma.event.findUnique({ where: { slug } })
+    if (existing) {
+      return errorResponse(res, 'Slug already in use', 409)
+    }
+
+    const event = await prisma.event.create({
+      data: {
+        name,
+        slug,
+        description,
+        shortDesc: shortDesc || null,
+        location,
+        locationDetail: locationDetail || null,
+        province: province || null,
+        eventDate: eventDate ? new Date(eventDate) : null,
+        startDate: startDate ? new Date(startDate) : null,
+        endDate: endDate ? new Date(endDate) : null,
+        registrationOpenDate: registrationOpenDate ? new Date(registrationOpenDate) : null,
+        registrationCloseDate: registrationCloseDate ? new Date(registrationCloseDate) : null,
+        registrationStart: registrationStart ? new Date(registrationStart) : null,
+        registrationEnd: registrationEnd ? new Date(registrationEnd) : null,
+        status: status || 'DRAFT',
+        maxParticipants: maxParticipants ? parseInt(maxParticipants) : 0,
+        bannerUrl: bannerUrl || null,
+        logoUrl: logoUrl || null,
+        imageUrl: imageUrl || null,
+        website: website || null,
+        contactEmail: contactEmail || null,
+        contactPhone: contactPhone || null,
+        instagramHandle: instagramHandle || null,
+        categories: categories && categories.length
+          ? {
+              create: categories.map(c => ({
+                name: c.name,
+                description: c.description || null,
+                distance: parseFloat(c.distance),
+                earlyBirdPrice: c.earlyBirdPrice ? parseInt(c.earlyBirdPrice) : null,
+                earlyBirdUntil: c.earlyBirdUntil ? new Date(c.earlyBirdUntil) : null,
+                regularPrice: parseInt(c.regularPrice),
+                latePrice: c.latePrice ? parseInt(c.latePrice) : null,
+                lateFrom: c.lateFrom ? new Date(c.lateFrom) : null,
+                currency: c.currency || 'IDR',
+                elevationGain: c.elevationGain ? parseInt(c.elevationGain) : null,
+                maxParticipants: c.maxParticipants ? parseInt(c.maxParticipants) : 0,
+                isActive: c.isActive !== undefined ? c.isActive : true,
+              }))
+            }
+          : undefined
+      },
+      include: { categories: true }
+    })
+
+    return successResponse(res, { event }, 'Event created', 201)
+  } catch (err) {
+    console.error(err)
+    return errorResponse(res, 'Failed to create event', 500)
+  }
+}
+
+// PUT /api/admin/events/:id
 export const updateEvent = async (req, res) => {
   try {
     const id = parseInt(req.params.id)
@@ -120,12 +201,17 @@ export const updateEvent = async (req, res) => {
     }
 
     const {
-      name, slug, description, location,
-      startDate, endDate, registrationStart, registrationEnd,
-      status, maxParticipants, imageUrl
+      name, slug, description, shortDesc,
+      location, locationDetail, province,
+      eventDate, startDate, endDate,
+      registrationOpenDate, registrationCloseDate,
+      registrationStart, registrationEnd,
+      status, maxParticipants,
+      bannerUrl, logoUrl, imageUrl,
+      website, contactEmail, contactPhone, instagramHandle
     } = req.body
 
-    // If slug changed, check for uniqueness
+    // Check slug uniqueness if changed
     if (slug && slug !== existing.slug) {
       const slugTaken = await prisma.event.findUnique({ where: { slug } })
       if (slugTaken) {
@@ -137,24 +223,65 @@ export const updateEvent = async (req, res) => {
     if (name !== undefined) data.name = name
     if (slug !== undefined) data.slug = slug
     if (description !== undefined) data.description = description
+    if (shortDesc !== undefined) data.shortDesc = shortDesc
     if (location !== undefined) data.location = location
+    if (locationDetail !== undefined) data.locationDetail = locationDetail
+    if (province !== undefined) data.province = province
+    if (eventDate !== undefined) data.eventDate = new Date(eventDate)
     if (startDate !== undefined) data.startDate = new Date(startDate)
     if (endDate !== undefined) data.endDate = new Date(endDate)
+    if (registrationOpenDate !== undefined) data.registrationOpenDate = new Date(registrationOpenDate)
+    if (registrationCloseDate !== undefined) data.registrationCloseDate = new Date(registrationCloseDate)
     if (registrationStart !== undefined) data.registrationStart = new Date(registrationStart)
     if (registrationEnd !== undefined) data.registrationEnd = new Date(registrationEnd)
     if (status !== undefined) data.status = status
     if (maxParticipants !== undefined) data.maxParticipants = parseInt(maxParticipants)
+    if (bannerUrl !== undefined) data.bannerUrl = bannerUrl
+    if (logoUrl !== undefined) data.logoUrl = logoUrl
     if (imageUrl !== undefined) data.imageUrl = imageUrl
+    if (website !== undefined) data.website = website
+    if (contactEmail !== undefined) data.contactEmail = contactEmail
+    if (contactPhone !== undefined) data.contactPhone = contactPhone
+    if (instagramHandle !== undefined) data.instagramHandle = instagramHandle
 
     const event = await prisma.event.update({
       where: { id },
       data,
-      include: { categories: true }
+      include: { categories: { where: { isActive: true } } }
     })
 
     return successResponse(res, { event }, 'Event updated')
   } catch (err) {
     console.error(err)
     return errorResponse(res, 'Failed to update event', 500)
+  }
+}
+
+// DELETE /api/admin/events/:id
+export const deleteEvent = async (req, res) => {
+  try {
+    const id = parseInt(req.params.id)
+    if (isNaN(id)) return errorResponse(res, 'Invalid event id', 400)
+
+    const existing = await prisma.event.findUnique({ where: { id } })
+    if (!existing) {
+      return errorResponse(res, 'Event not found', 404)
+    }
+
+    // Block deletion if any non-CANCELLED registrations exist
+    const activeRegistrations = await prisma.registration.count({
+      where: { eventId: id, status: { not: 'CANCELLED' } }
+    })
+
+    if (activeRegistrations > 0) {
+      return errorResponse(res, `Cannot delete event with ${activeRegistrations} active registration(s). Cancel all registrations first.`, 400)
+    }
+
+    await prisma.event.delete({ where: { id } })
+
+    return successResponse(res, null, 'Event deleted')
+  } catch (err) {
+    console.error(err)
+    return errorResponse(res, 'Failed to delete event', 500)
   }
 }

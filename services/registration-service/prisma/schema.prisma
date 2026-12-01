@@ -13,6 +13,8 @@ enum EventStatus {
   ONGOING
   COMPLETED
   CANCELLED
+  REGISTRATION_OPEN
+  REGISTRATION_CLOSED
 }
 
 enum Gender {
@@ -20,118 +22,205 @@ enum Gender {
   FEMALE
 }
 
+enum BloodType {
+  A
+  B
+  AB
+  O
+  A_PLUS
+  A_MINUS
+  B_PLUS
+  B_MINUS
+  AB_PLUS
+  AB_MINUS
+  O_PLUS
+  O_MINUS
+}
+
+enum ShirtSize {
+  XS
+  S
+  M
+  L
+  XL
+  XXL
+  XXXL
+}
+
 enum RegistrationStatus {
   PENDING
   CONFIRMED
   CANCELLED
   WAITLIST
+  WAITING_PAYMENT
+  REJECTED
 }
 
 enum PaymentStatus {
   PENDING
+  WAITING
   PAID
   FAILED
+  EXPIRED
   REFUNDED
+}
+
+enum PaymentMethod {
+  MIDTRANS
+  BANK_TRANSFER
+  CASH
 }
 
 enum PromoType {
   PERCENTAGE
-  FIXED
+  FIXED_AMOUNT
 }
 
 model Event {
-  id                Int             @id @default(autoincrement())
-  name              String
-  slug              String          @unique
-  description       String          @db.Text
-  location          String
-  startDate         DateTime
-  endDate           DateTime
-  registrationStart DateTime
-  registrationEnd   DateTime
-  status            EventStatus     @default(DRAFT)
-  maxParticipants   Int
-  imageUrl          String?
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
-  categories        EventCategory[]
-  registrations     Registration[]
-
-  @@map("events")
+  id                      Int             @id @default(autoincrement())
+  name                    String
+  slug                    String          @unique
+  description             String          @db.Text
+  shortDesc               String?         @db.VarChar(255)
+  location                String
+  locationDetail          String?
+  province                String?
+  eventDate               DateTime?
+  startDate               DateTime?
+  endDate                 DateTime?
+  registrationOpenDate    DateTime?
+  registrationCloseDate   DateTime?
+  registrationStart       DateTime?
+  registrationEnd         DateTime?
+  status                  EventStatus     @default(DRAFT)
+  maxParticipants         Int             @default(0)
+  bannerUrl               String?
+  logoUrl                 String?
+  imageUrl                String?
+  website                 String?
+  contactEmail            String?
+  contactPhone            String?
+  instagramHandle         String?
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+  categories              EventCategory[]
+  registrations           Registration[]
+  promoCodes              PromoCode[]
 }
 
 model EventCategory {
+  id              Int            @id @default(autoincrement())
+  eventId         Int
+  event           Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name            String
+  description     String?
+  distance        Decimal        @db.Decimal(6, 2)
+  earlyBirdPrice  Int?
+  earlyBirdUntil  DateTime?
+  regularPrice    Int
+  latePrice       Int?
+  lateFrom        DateTime?
+  currency        String         @default("IDR")
+  elevationGain   Int?
+  maxParticipants Int            @default(0)
+  currentCount    Int            @default(0)
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  registrations   Registration[]
+  waitlist        Waitlist[]
+
+  @@index([eventId])
+}
+
+model Registration {
+  id                   Int                @id @default(autoincrement())
+  eventId              Int
+  event                Event              @relation(fields: [eventId], references: [id])
+  categoryId           Int
+  category             EventCategory      @relation(fields: [categoryId], references: [id])
+  userId               Int
+  registrationCode     String             @unique
+  fullName             String
+  email                String
+  phone                String
+  dateOfBirth          DateTime
+  gender               Gender
+  nationality          String             @default("WNI")
+  idNumber             String?
+  bloodType            BloodType?
+  address              String?            @db.Text
+  city                 String?
+  province             String?
+  postalCode           String?
+  emergencyName        String?
+  emergencyPhone       String?
+  emergencyRelation    String?
+  shirtSize            ShirtSize?
+  previousRace         String?            @db.Text
+  estimatedFinish      String?
+  medicalCondition     Boolean            @default(false)
+  medicalDetail        String?            @db.Text
+  agreeTerms           Boolean            @default(false)
+  agreeHealthDecl      Boolean            @default(false)
+  amount               Int
+  promoCodeId          Int?
+  promoCode            PromoCode?         @relation(fields: [promoCodeId], references: [id])
+  discount             Int                @default(0)
+  status               RegistrationStatus @default(PENDING)
+  bibNumber            String?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  payment              Payment?
+
+  @@index([eventId])
+  @@index([categoryId])
+  @@index([userId])
+  @@index([promoCodeId])
+}
+
+model Payment {
+  id                    Int           @id @default(autoincrement())
+  registrationId        Int           @unique
+  registration          Registration  @relation(fields: [registrationId], references: [id])
+  amount                Int
+  method                PaymentMethod @default(MIDTRANS)
+  status                PaymentStatus @default(PENDING)
+  midtransOrderId       String?       @unique
+  midtransToken         String?       @db.Text
+  midtransRedirectUrl   String?       @db.Text
+  paidAt                DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+}
+
+model PromoCode {
   id            Int            @id @default(autoincrement())
-  eventId       Int
-  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  name          String
-  description   String?
-  distance      Float
-  price         Decimal        @db.Decimal(10, 2)
-  maxQuota      Int
-  currentQuota  Int            @default(0)
+  eventId       Int?
+  event         Event?         @relation(fields: [eventId], references: [id])
+  code          String         @unique
+  type          PromoType
+  value         Int
+  maxUses       Int
+  usedCount     Int            @default(0)
+  validFrom     DateTime
+  validUntil    DateTime
   isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   registrations Registration[]
 
   @@index([eventId])
-  @@map("event_categories")
 }
 
-model Registration {
-  id               Int                @id @default(autoincrement())
-  eventId          Int
-  event            Event              @relation(fields: [eventId], references: [id])
-  categoryId       Int
-  category         EventCategory      @relation(fields: [categoryId], references: [id])
-  userId           Int
-  fullName         String
-  email            String
-  phone            String
-  dateOfBirth      DateTime
-  gender           Gender
-  bloodType        String
-  emergencyContact String
-  emergencyPhone   String
-  status           RegistrationStatus @default(PENDING)
-  bibNumber        String?
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
-  payment          Payment?
+model Waitlist {
+  id         Int           @id @default(autoincrement())
+  categoryId Int
+  category   EventCategory @relation(fields: [categoryId], references: [id])
+  userId     Int
+  email      String
+  fullName   String
+  createdAt  DateTime      @default(now())
 
-  @@index([eventId])
   @@index([categoryId])
-  @@index([userId])
-  @@map("registrations")
-}
-
-model Payment {
-  id               Int           @id @default(autoincrement())
-  registrationId   Int           @unique
-  registration     Registration  @relation(fields: [registrationId], references: [id])
-  amount           Decimal       @db.Decimal(10, 2)
-  status           PaymentStatus @default(PENDING)
-  midtransOrderId  String?
-  midtransToken    String?
-  paidAt           DateTime?
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
-
-  @@map("payments")
-}
-
-model PromoCode {
-  id           Int       @id @default(autoincrement())
-  code         String    @unique
-  discount     Float
-  type         PromoType
-  maxUses      Int
-  currentUses  Int       @default(0)
-  validFrom    DateTime
-  validUntil   DateTime
-  isActive     Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-
-  @@map("promo_codes")
 }
