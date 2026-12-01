@@ -1,0 +1,89 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+  COLLECTED
+}
+
+model CollectionSlot {
+  id              Int            @id @default(autoincrement())
+  eventId         Int
+  date            DateTime
+  startTime       String
+  endTime         String
+  location        String
+  maxCapacity     Int
+  currentBookings Int            @default(0)
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  bookings        SlotBooking[]
+
+  @@index([eventId])
+  @@map("collection_slots")
+}
+
+model SlotBooking {
+  id             Int               @id @default(autoincrement())
+  slotId         Int
+  slot           CollectionSlot    @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  registrationId Int               @unique
+  userId         Int
+  status         BookingStatus     @default(CONFIRMED)
+  collectedAt    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  record         CollectionRecord?
+
+  @@index([slotId])
+  @@index([userId])
+  @@map("slot_bookings")
+}
+
+model CollectionRecord {
+  id           Int         @id @default(autoincrement())
+  bookingId    Int         @unique
+  booking      SlotBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  checkedInAt  DateTime    @default(now())
+  checkedInBy  Int
+  notes        String?
+  createdAt    DateTime    @default(now())
+
+  @@map("collection_records")
+}
+
+model RacePackItem {
+  id          Int        @id @default(autoincrement())
+  eventId     Int
+  name        String
+  description String?
+  quantity    Int
+  unit        String     @default("pcs")
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  inventory   Inventory?
+
+  @@index([eventId])
+  @@map("race_pack_items")
+}
+
+model Inventory {
+  id          Int          @id @default(autoincrement())
+  itemId      Int          @unique
+  item        RacePackItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  totalStock  Int
+  allocated   Int          @default(0)
+  collected   Int          @default(0)
+  remaining   Int
+  updatedAt   DateTime     @updatedAt
+
+  @@map("inventories")
+}
