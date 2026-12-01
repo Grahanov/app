@@ -1,0 +1,167 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: rems-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rems_password
+      MYSQL_DATABASE: rems_auth
+    ports:
+      - '3306:3306'
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - rems-network
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: rems-phpmyadmin
+    restart: unless-stopped
+    depends_on:
+      - mysql
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+    ports:
+      - '8080:80'
+    networks:
+      - rems-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: rems-frontend
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - '5173:5173'
+    networks:
+      - rems-network
+
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: rems-gateway
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - '80:80'
+    depends_on:
+      - auth-service
+      - survey-service
+      - registration-service
+      - bib-service
+      - racepack-service
+      - result-service
+      - notification-service
+    networks:
+      - rems-network
+
+  auth-service:
+    build:
+      context: ./services/auth-service
+      dockerfile: Dockerfile
+    container_name: rems-auth-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - '3000:3000'
+    depends_on:
+      - mysql
+    networks:
+      - rems-network
+
+  survey-service:
+    build:
+      context: ./services/survey-service
+      dockerfile: Dockerfile
+    container_name: rems-survey-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - '3001:3001'
+    depends_on:
+      - mysql
+    networks:
+      - rems-network
+
+  registration-service:
+    build:
+      context: ./services/registration-service
+      dockerfile: Dockerfile
+    container_name: rems-registration-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - '3002:3002'
+    depends_on:
+      - mysql
+    networks:
+      - rems-network
+
+  bib-service:
+    build:
+      context: ./services/bib-service
+      dockerfile: Dockerfile
+    container_name: rems-bib-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - '3003:3003'
+    depends_on:
+      - mysql
+    networks:
+      - rems-network
+
+  racepack-service:
+    build:
+      context: ./services/racepack-service
+      dockerfile: Dockerfile
+    container_name: rems-racepack-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - '3004:3004'
+    depends_on:
+      - mysql
+    networks:
+      - rems-network
+
+  result-service:
+    build:
+      context: ./services/result-service
+      dockerfile: Dockerfile
+    container_name: rems-result-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - '3005:3005'
+    depends_on:
+      - mysql
+    networks:
+      - rems-network
+
+  notification-service:
+    build:
+      context: ./services/notification-service
+      dockerfile: Dockerfile
+    container_name: rems-notification-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - '3006:3006'
+    depends_on:
+      - mysql
+    networks:
+      - rems-network
+
+networks:
+  rems-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
