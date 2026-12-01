@@ -1,0 +1,137 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  ONGOING
+  COMPLETED
+  CANCELLED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum RegistrationStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  WAITLIST
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum PromoType {
+  PERCENTAGE
+  FIXED
+}
+
+model Event {
+  id                Int             @id @default(autoincrement())
+  name              String
+  slug              String          @unique
+  description       String          @db.Text
+  location          String
+  startDate         DateTime
+  endDate           DateTime
+  registrationStart DateTime
+  registrationEnd   DateTime
+  status            EventStatus     @default(DRAFT)
+  maxParticipants   Int
+  imageUrl          String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  categories        EventCategory[]
+  registrations     Registration[]
+
+  @@map("events")
+}
+
+model EventCategory {
+  id            Int            @id @default(autoincrement())
+  eventId       Int
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name          String
+  description   String?
+  distance      Float
+  price         Decimal        @db.Decimal(10, 2)
+  maxQuota      Int
+  currentQuota  Int            @default(0)
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  registrations Registration[]
+
+  @@index([eventId])
+  @@map("event_categories")
+}
+
+model Registration {
+  id               Int                @id @default(autoincrement())
+  eventId          Int
+  event            Event              @relation(fields: [eventId], references: [id])
+  categoryId       Int
+  category         EventCategory      @relation(fields: [categoryId], references: [id])
+  userId           Int
+  fullName         String
+  email            String
+  phone            String
+  dateOfBirth      DateTime
+  gender           Gender
+  bloodType        String
+  emergencyContact String
+  emergencyPhone   String
+  status           RegistrationStatus @default(PENDING)
+  bibNumber        String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  payment          Payment?
+
+  @@index([eventId])
+  @@index([categoryId])
+  @@index([userId])
+  @@map("registrations")
+}
+
+model Payment {
+  id               Int           @id @default(autoincrement())
+  registrationId   Int           @unique
+  registration     Registration  @relation(fields: [registrationId], references: [id])
+  amount           Decimal       @db.Decimal(10, 2)
+  status           PaymentStatus @default(PENDING)
+  midtransOrderId  String?
+  midtransToken    String?
+  paidAt           DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@map("payments")
+}
+
+model PromoCode {
+  id           Int       @id @default(autoincrement())
+  code         String    @unique
+  discount     Float
+  type         PromoType
+  maxUses      Int
+  currentUses  Int       @default(0)
+  validFrom    DateTime
+  validUntil   DateTime
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+
+  @@map("promo_codes")
+}
