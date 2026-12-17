@@ -15,20 +15,6 @@ services:
     networks:
       - rems-network
 
-  phpmyadmin:
-    image: phpmyadmin/phpmyadmin
-    container_name: rems-phpmyadmin
-    restart: unless-stopped
-    depends_on:
-      - mysql
-    environment:
-      PMA_HOST: mysql
-      PMA_PORT: 3306
-    ports:
-      - '8080:80'
-    networks:
-      - rems-network
-
   frontend:
     build:
       context: ./frontend
@@ -96,6 +82,10 @@ services:
     container_name: rems-registration-service
     restart: unless-stopped
     env_file: .env
+    environment:
+      MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY}
+      MIDTRANS_CLIENT_KEY: ${MIDTRANS_CLIENT_KEY}
+      MIDTRANS_IS_PRODUCTION: ${MIDTRANS_IS_PRODUCTION:-false}
     ports:
       - '3002:3002'
     depends_on:
