@@ -15,6 +15,7 @@ import {
   User
 } from 'lucide-react'
 import useAuthStore from '../store/authStore.js'
+import ErrorBoundary from '../components/common/ErrorBoundary.jsx'
 
 const navItems = [
   { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -48,7 +49,7 @@ export default function AdminLayout() {
         <div className="flex items-center space-x-3 px-6 py-5 border-b border-gray-700">
           <Flag className="h-7 w-7 text-primary-400" />
           <div>
-            <span className="text-lg font-bold text-white">REMS</span>
+            <span className="text-lg font-bold text-white">North Bandung Trail</span>
             <p className="text-xs text-gray-400">Admin Panel</p>
           </div>
           <button
@@ -126,7 +127,9 @@ export default function AdminLayout() {
 
         {/* Page content */}
         <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
-          <Outlet />
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

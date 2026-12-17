@@ -15,6 +15,7 @@ import {
 } from '../../services/registrationService.js'
 import { formatIDR } from '../../utils/currency.js'
 import { formatDate, getCurrentPrice, getPricingTier } from '../../utils/date.js'
+import { loadMidtransSnap } from '../../utils/midtrans.js'
 import provinces from '../../data/provinces.js'
 import useAuthStore from '../../store/authStore.js'
 
@@ -118,7 +119,7 @@ export default function RegisterPage() {
     enabled: !!(token && user)
   })
 
-  const event = eventData?.data || eventData
+  const event = eventData?.data?.event || eventData?.event || eventData?.data || eventData
   const categories = event?.categories || []
 
   // Pre-select category from query param
@@ -233,7 +234,10 @@ export default function RegisterPage() {
     try {
       const payload = {
         ...formData,
+        eventId: event?.id,
         eventSlug: slug,
+        dateOfBirth: formData.birthDate,
+        birthDate: formData.birthDate,
         categoryId: selectedCategory.id,
         medicalCondition,
         medicalDetail: medicalCondition ? medicalDetail : '',
@@ -243,9 +247,10 @@ export default function RegisterPage() {
       }
 
       const regRes = await createRegistration(payload)
-      const registration = regRes?.data || regRes
-      const registrationId = registration?.id
-      const registrationCode = registration?.registrationCode || registration?.data?.registrationCode
+      const regData = regRes?.data || regRes
+      const registration = regData?.registration || regData
+      const registrationId = registration?.id || regData?.id
+      const registrationCode = regData?.registrationCode || registration?.registrationCode
 
       if (!registrationId) {
         toast.error('Gagal membuat pendaftaran')
@@ -261,18 +266,24 @@ export default function RegisterPage() {
         return
       }
 
-      window.snap.pay(snapToken, {
-        onSuccess: () => {
-          navigate(`/registration/success/${registrationCode || registrationId}`)
-        },
-        onPending: () => {
-          setPaymentPending(true)
-        },
-        onError: () => {
-          toast.error('Pembayaran gagal. Silakan coba lagi.')
-        },
-        onClose: () => {}
-      })
+      await loadMidtransSnap()
+
+      if (window.snap) {
+        window.snap.pay(snapToken, {
+          onSuccess: () => {
+            navigate(`/registration/success/${registrationCode || registrationId}`)
+          },
+          onPending: () => {
+            setPaymentPending(true)
+          },
+          onError: () => {
+            toast.error('Pembayaran gagal. Silakan coba lagi.')
+          },
+          onClose: () => {}
+        })
+      } else {
+        toast.error('Gagal memuat modul pembayaran')
+      }
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Terjadi kesalahan. Silakan coba lagi.')
     } finally {

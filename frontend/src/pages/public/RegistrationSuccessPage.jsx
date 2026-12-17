@@ -17,7 +17,7 @@ export default function RegistrationSuccessPage() {
     retry: false
   })
 
-  const registrations = data?.data || data || []
+  const registrations = data?.data?.registrations || data?.data || data || []
   const registration = Array.isArray(registrations)
     ? registrations.find((r) => r.registrationCode === code || String(r.id) === String(code))
     : null

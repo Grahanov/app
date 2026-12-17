@@ -70,7 +70,7 @@ export default function SignupPage() {
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center space-x-2">
             <Flag className="h-10 w-10 text-primary-600" />
-            <span className="text-2xl font-bold text-primary-700">REMS</span>
+            <span className="text-2xl font-bold text-primary-700">North Bandung Trail</span>
           </Link>
           <h1 className="mt-6 text-3xl font-extrabold text-gray-900">Create your account</h1>
           <p className="mt-2 text-gray-500 text-sm">Join thousands of runners across Indonesia</p>

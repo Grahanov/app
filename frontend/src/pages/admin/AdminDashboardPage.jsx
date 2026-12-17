@@ -12,12 +12,14 @@ import {
 import api from '../../services/api.js'
 
 function formatIDR(amount) {
+  const num = Number(amount)
+  if (isNaN(num)) return 'Rp 0'
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
     minimumFractionDigits: 0,
     maximumFractionDigits: 0
-  }).format(amount)
+  }).format(num)
 }
 
 const mockStats = {
@@ -105,9 +107,20 @@ export default function AdminDashboardPage() {
     retry: false
   })
 
-  const stats = statsData?.data || statsData || mockStats
-  const recentRegistrations =
-    registrationsData?.data || registrationsData || mockRecentRegistrations
+  const rawRegistrations = registrationsData?.data?.registrations || registrationsData?.data || registrationsData
+  const recentRegistrations = Array.isArray(rawRegistrations) ? rawRegistrations : mockRecentRegistrations
+  
+  const rawStats = (statsData?.data && typeof statsData.data === 'object' && !Array.isArray(statsData.data))
+    ? statsData.data
+    : (statsData && typeof statsData === 'object' && !Array.isArray(statsData))
+      ? statsData
+      : mockStats
+  const stats = {
+    totalRegistrations: rawStats.totalRegistrations ?? mockStats.totalRegistrations,
+    totalRevenue: rawStats.totalRevenue ?? mockStats.totalRevenue,
+    activeEvents: rawStats.activeEvents ?? mockStats.activeEvents,
+    totalParticipants: rawStats.totalParticipants ?? mockStats.totalParticipants
+  }
 
   const statCards = [
     {
@@ -204,38 +217,62 @@ export default function AdminDashboardPage() {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {recentRegistrations.map((reg) => {
-                  const StatusIcon = statusIcons[reg.status]
-                  return (
-                    <tr key={reg.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 font-mono text-xs text-gray-500">{reg.id}</td>
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-gray-900">{reg.participantName}</p>
-                        <p className="text-xs text-gray-400">{reg.email}</p>
-                      </td>
-                      <td className="px-4 py-3 text-gray-700 max-w-[150px] truncate">
-                        {reg.event}
-                      </td>
-                      <td className="px-4 py-3 text-gray-600">{reg.category}</td>
-                      <td className="px-4 py-3 font-semibold text-gray-900">
-                        {formatIDR(reg.amount)}
-                      </td>
-                      <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">
-                        {new Date(reg.registeredAt).toLocaleDateString('id-ID', {
+                  const regId = reg.registrationCode || reg.id || '-'
+                  const participantName = reg.fullName || reg.participantName || reg.user?.fullName || '-'
+                  const email = reg.email || reg.user?.email || ''
+                  const eventName = typeof reg.event === 'object' && reg.event !== null
+                    ? (reg.event.name || '-')
+                    : (typeof reg.event === 'string' ? reg.event : '-')
+                  const categoryName = typeof reg.category === 'object' && reg.category !== null
+                    ? (reg.category.name || '-')
+                    : (typeof reg.category === 'string' ? reg.category : '-')
+                  const amount = reg.payment?.amount || reg.finalAmount || reg.amount || 0
+                  const dateVal = reg.registeredAt || reg.createdAt || null
+                  let formattedDate = '-'
+                  if (dateVal) {
+                    try {
+                      const d = new Date(dateVal)
+                      if (!isNaN(d.getTime())) {
+                        formattedDate = d.toLocaleDateString('id-ID', {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric',
                           hour: '2-digit',
                           minute: '2-digit'
-                        })}
+                        })
+                      }
+                    } catch {
+                      formattedDate = '-'
+                    }
+                  }
+                  const statusKey = String(reg.status || 'pending').toLowerCase()
+                  const StatusIcon = statusIcons[statusKey] || Clock
+
+                  return (
+                    <tr key={regId} className="hover:bg-gray-50">
+                      <td className="px-4 py-3 font-mono text-xs text-gray-500">{regId}</td>
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-gray-900">{participantName}</p>
+                        {email && <p className="text-xs text-gray-400">{email}</p>}
+                      </td>
+                      <td className="px-4 py-3 text-gray-700 max-w-[150px] truncate">
+                        {eventName}
+                      </td>
+                      <td className="px-4 py-3 text-gray-600">{categoryName}</td>
+                      <td className="px-4 py-3 font-semibold text-gray-900">
+                        {formatIDR(amount)}
+                      </td>
+                      <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">
+                        {formattedDate}
                       </td>
                       <td className="px-4 py-3">
                         <span
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
-                            statusColors[reg.status] || 'bg-gray-100 text-gray-700'
+                            statusColors[statusKey] || 'bg-gray-100 text-gray-700'
                           }`}
                         >
                           {StatusIcon && <StatusIcon className="h-3 w-3 mr-1" />}
-                          {reg.status}
+                          {statusKey}
                         </span>
                       </td>
                     </tr>

@@ -1,10 +1,17 @@
 # REMS — Race Event Management System
 
-Aplikasi web manajemen event lari berbasis microservices, dibangun dengan ReactJS (frontend) dan Node.js (backend), menggunakan MySQL sebagai database, dan Nginx sebagai API Gateway.
+Aplikasi web manajemen event lari berbasis **3-Tier Architecture** (Frontend, Unified Backend, Database), dibangun dengan ReactJS (Vite) dan Node.js (Express & Prisma), menggunakan MySQL sebagai database tunggal (`rems_db`).
 
 ## Deskripsi Project
 
-REMS (Race Event Management System) adalah platform lengkap untuk mengelola event lari, mulai dari desain rute, pendaftaran online, pencetakan BIB, pengambilan race pack, hingga publikasi hasil lomba. Sistem dirancang dengan arsitektur microservices agar setiap fungsi dapat dikembangkan, di-deploy, dan diskalakan secara independen.
+REMS (Race Event Management System) adalah platform lengkap untuk mengelola event lari (seperti *North Bandung Trail*), mulai dari desain rute, pendaftaran online, pencetakan BIB, pengambilan race pack, hingga publikasi hasil lomba.
+
+Sistem ini telah disederhanakan menjadi **Arsitektur 3-Tier** yang efisien dan mudah di-deploy di cloud server Linux tanpa mewajibkan Docker untuk backend:
+1. **Tier 1 - Presentation (Frontend):** React 18 + Vite + Tailwind CSS.
+2. **Tier 2 - Application (Unified Backend):** Node.js 20 + Express + Prisma ORM (Port 5000).
+3. **Tier 3 - Data (Database):** MySQL 8.0 dengan satu database tunggal `rems_db`.
+
+*(Catatan: Modul microservices terpisah tetap tersedia di direktori `services/` bagi kebutuhan modular/skalabilitas independen di masa depan).*
 
 ### 5 Fungsi Utama
 
@@ -18,33 +25,39 @@ REMS (Race Event Management System) adalah platform lengkap untuk mengelola even
 
 ---
 
-## Arsitektur Sistem
+## Arsitektur Sistem (3-Tier)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                         BROWSER                             │
 └─────────────────────────┬───────────────────────────────────┘
-                          │ HTTP/HTTPS
+                          │ HTTP / HTTPS
                           ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                   NGINX API GATEWAY                         │
-│                     (port 80/443)                           │
-└──┬──────┬──────┬──────┬──────┬──────┬──────┬───────────────┘
-   │      │      │      │      │      │      │
-   ▼      ▼      ▼      ▼      ▼      ▼      ▼
-┌──────┐┌──────┐┌──────┐┌────┐┌──────┐┌────┐┌──────────────┐
-│auth  ││survey││regis-││bib-││race- ││res-││notification  │
-│:3000 ││:3001 ││:3002 ││3003││pack  ││ult ││  :3006       │
-│      ││      ││      ││    ││:3004 ││3005││              │
-└──┬───┘└──┬───┘└──┬───┘└─┬──┘└──┬───┘└─┬──┘└──────┬───────┘
-   │       │       │      │      │      │           │
-   └───────┴───────┴──────┴──────┴──────┴───────────┘
-                          │
+│                TIER 1: FRONTEND (Vite / Nginx)              │
+│               Domain: northbandungtrail.com                 │
+│               - Web UI SPA (React 18)                       │
+│               - Proxy /api/* ──► Backend:5000               │
+└─────────────────────────┬───────────────────────────────────┘
+                          │ HTTP API
                           ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                     MySQL 8.0                               │
-│  rems_auth | rems_survey | rems_registration | rems_bib     │
-│  rems_racepack | rems_result | rems_notification            │
+│           TIER 2: UNIFIED BACKEND API (Port 5000)           │
+│             Node.js / Express / Prisma ORM                  │
+│  ├── /api/auth          (Autentikasi & Profil)              │
+│  ├── /api/events        (Event & Kategori Lomba)            │
+│  ├── /api/registration  (Registrasi Peserta & Pembayaran)   │
+│  ├── /api/survey        (Survei Rute & Checkpoint)          │
+│  ├── /api/bib           (Penomoran BIB & Cetak)             │
+│  ├── /api/racepack      (Pengambilan Paket Lomba)           │
+│  ├── /api/result        (Leaderboard, Hasil & Foto)         │
+│  └── /api/notification  (Email & Template Notifikasi)       │
+└─────────────────────────┬───────────────────────────────────┘
+                          │ SQL (Prisma Client)
+                          ▼
+┌─────────────────────────────────────────────────────────────┐
+│                 TIER 3: DATABASE (MySQL 8.0)                │
+│                     Database: rems_db                       │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -98,6 +111,16 @@ docker compose ps
 | API Gateway | http://localhost:80 |
 | phpMyAdmin | http://localhost:8080 |
 
+### Akun Default untuk Login (Development/Demo)
+
+| Email | Password | Role | Keterangan |
+|---|---|---|---|
+| `admin@rems.id` | `password123` | `SUPER_ADMIN` | Akses penuh dashboard admin & event management |
+| `admin@northbandungtrail.com` | `password123` | `SUPER_ADMIN` | Akun admin resmi North Bandung Trail |
+| `organizer@rems.id` | `password123` | `EVENT_ORGANIZER` | Manajemen rute, peserta, BIB, racepack |
+| `volunteer@rems.id` | `password123` | `VOLUNTEER` | Petugas scan BIB & verifikasi pengambilan paket |
+| `runner@rems.id` | `password123` | `PARTICIPANT` | Akun peserta/pelari biasa |
+
 ### 6. Hentikan semua service
 
 ```bash
@@ -112,69 +135,47 @@ docker compose down -v
 
 ---
 
-## Cara Menjalankan Development Tanpa Docker
+## Cara Menjalankan Development (3-Tier Tanpa Docker)
 
 ### 1. Siapkan MySQL lokal
-
-Buat database untuk masing-masing service:
-
+Buat database tunggal:
 ```sql
-CREATE DATABASE rems_auth;
-CREATE DATABASE rems_survey;
-CREATE DATABASE rems_registration;
-CREATE DATABASE rems_bib;
-CREATE DATABASE rems_racepack;
-CREATE DATABASE rems_result;
-CREATE DATABASE rems_notification;
+CREATE DATABASE rems_db;
 ```
 
-### 2. Install dependensi — jalankan per service
-
+### 2. Install dependensi & generate Prisma Client
 ```bash
+# Backend
+cd backend
+cp .env.example .env   # Sesuaikan DATABASE_URL jika perlu
+npm install
+npx prisma generate
+npx prisma db push     # Sinkronisasi schema ke MySQL
+npm run seed           # (Opsional) Seeding data awal event & kategori
+
 # Frontend
-cd frontend && npm install
-
-# Gateway
-cd ../gateway && npm install
-
-# Semua backend service
-cd ../services/auth-service && npm install
-cd ../services/survey-service && npm install
-cd ../services/registration-service && npm install
-cd ../services/bib-service && npm install
-cd ../services/racepack-service && npm install
-cd ../services/result-service && npm install
-cd ../services/notification-service && npm install
+cd ../frontend
+npm install
 ```
 
-### 3. Jalankan masing-masing service
+### 3. Jalankan aplikasi
 
-Buka terminal terpisah untuk setiap service:
-
+**Opsi A — Menggunakan launcher otomatis:**
 ```bash
-# Terminal 1 — Frontend
+./start-dev.sh
+```
+Untuk menghentikan:
+```bash
+./stop-dev.sh
+```
+
+**Opsi B — Manual 2 Terminal:**
+```bash
+# Terminal 1 — Unified Backend (Port 5000)
+cd backend && npm run dev
+
+# Terminal 2 — Frontend (Port 5173)
 cd frontend && npm run dev
-
-# Terminal 2 — Auth Service
-cd services/auth-service && npm run dev
-
-# Terminal 3 — Survey Service
-cd services/survey-service && npm run dev
-
-# Terminal 4 — Registration Service
-cd services/registration-service && npm run dev
-
-# Terminal 5 — BIB Service
-cd services/bib-service && npm run dev
-
-# Terminal 6 — Race Pack Service
-cd services/racepack-service && npm run dev
-
-# Terminal 7 — Result Service
-cd services/result-service && npm run dev
-
-# Terminal 8 — Notification Service
-cd services/notification-service && npm run dev
 ```
 
 ---
@@ -317,20 +318,32 @@ rems/
 ├── .env.example
 ├── .env
 ├── docker-compose.yml
+├── start-dev.sh                 # Launcher script development 3-tier
+├── stop-dev.sh                  # Stop script
 ├── README.md
-├── frontend/                   # ReactJS app
+├── backend/                     # TIER 2: Unified Backend API (Port 5000)
+│   ├── Dockerfile
+│   ├── package.json
+│   ├── server.js
+│   ├── prisma/
+│   │   ├── schema.prisma        # Skema gabungan seluruh modul
+│   │   └── seed.js              # Seed data awal (event, categories, promos)
+│   └── src/
+│       ├── app.js
+│       ├── config/              # Database Prisma Client
+│       ├── controllers/         # Auth, Survey, Registration, BIB, Racepack, Result, Notification
+│       ├── middleware/          # Auth JWT, Error Handler, Validation
+│       ├── routes/              # Express Router per modul
+│       └── utils/               # Response Formatter
+├── frontend/                    # TIER 1: ReactJS Vite SPA (Port 5173)
 │   ├── Dockerfile
 │   ├── package.json
 │   ├── vite.config.js
 │   └── src/
-│       ├── components/
-│       ├── pages/
-│       ├── services/
-│       └── App.jsx
-├── gateway/                    # Nginx reverse proxy
+├── gateway/                     # Nginx Reverse Proxy (Port 80)
 │   ├── Dockerfile
 │   └── nginx.conf
-└── services/
+└── services/                    # (Arsip/Alternatif) Microservices individual
     ├── auth-service/
     ├── survey-service/
     ├── registration-service/

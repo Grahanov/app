@@ -10,10 +10,10 @@ export default function Footer() {
           <div className="col-span-1 md:col-span-2">
             <div className="flex items-center space-x-2 mb-4">
               <Flag className="h-8 w-8 text-primary-400" />
-              <span className="text-xl font-bold text-white">REMS</span>
+              <span className="text-xl font-bold text-white">North Bandung Trail</span>
             </div>
             <p className="text-gray-400 text-sm leading-relaxed mb-4">
-              Race Event Management System — your end-to-end platform for running race events.
+              North Bandung Trail (northbandungtrail.com) — your end-to-end platform for running race events.
               From route design to race results, we handle it all.
             </p>
             <div className="flex space-x-4">
@@ -90,7 +90,7 @@ export default function Footer() {
         <hr className="border-gray-700 my-8" />
 
         <div className="flex flex-col md:flex-row items-center justify-between text-sm text-gray-500">
-          <p>© 2024 REMS - Race Event Management System. All rights reserved.</p>
+          <p>© 2024-2026 North Bandung Trail. All rights reserved.</p>
           <p className="mt-2 md:mt-0">Built with ❤️ for runners</p>
         </div>
       </div>

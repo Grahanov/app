@@ -1,0 +1,678 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ==========================================
+// 1. AUTH MODULE
+// ==========================================
+
+enum Role {
+  SUPER_ADMIN
+  EVENT_ORGANIZER
+  VOLUNTEER
+  PARTICIPANT
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  email         String         @unique
+  password      String
+  fullName      String
+  phone         String?
+  role          Role           @default(PARTICIPANT)
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique @db.VarChar(512)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// ==========================================
+// 2. SURVEY & ROUTE MODULE
+// ==========================================
+
+enum Difficulty {
+  EASY
+  MODERATE
+  HARD
+  EXTREME
+}
+
+enum RouteStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Route {
+  id          Int             @id @default(autoincrement())
+  name        String
+  description String?         @db.Text
+  distance    Float
+  difficulty  Difficulty      @default(MODERATE)
+  status      RouteStatus     @default(DRAFT)
+  startPoint  String
+  endPoint    String
+  mapUrl      String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  checkpoints Checkpoint[]
+  photos      RoutePhoto[]
+  categories  RouteCategory[]
+
+  @@map("routes")
+}
+
+model Checkpoint {
+  id          Int      @id @default(autoincrement())
+  routeId     Int
+  route       Route    @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  latitude    Float
+  longitude   Float
+  orderIndex  Int
+  type        String   @default("checkpoint")
+  createdAt   DateTime @default(now())
+
+  @@index([routeId])
+  @@map("checkpoints")
+}
+
+model RoutePhoto {
+  id        Int      @id @default(autoincrement())
+  routeId   Int
+  route     Route    @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  url       String
+  caption   String?
+  createdAt DateTime @default(now())
+
+  @@index([routeId])
+  @@map("route_photos")
+}
+
+model RouteCategory {
+  id           Int      @id @default(autoincrement())
+  routeId      Int
+  route        Route    @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  categoryName String
+  distance     Float
+  createdAt    DateTime @default(now())
+
+  @@index([routeId])
+  @@map("route_categories")
+}
+
+// ==========================================
+// 3. REGISTRATION & EVENT MODULE
+// ==========================================
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  ONGOING
+  COMPLETED
+  CANCELLED
+  REGISTRATION_OPEN
+  REGISTRATION_CLOSED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum BloodType {
+  A
+  B
+  AB
+  O
+  A_PLUS
+  A_MINUS
+  B_PLUS
+  B_MINUS
+  AB_PLUS
+  AB_MINUS
+  O_PLUS
+  O_MINUS
+}
+
+enum ShirtSize {
+  XS
+  S
+  M
+  L
+  XL
+  XXL
+  XXXL
+}
+
+enum RegistrationStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  WAITLIST
+  WAITING_PAYMENT
+  REJECTED
+}
+
+enum PaymentStatus {
+  PENDING
+  WAITING
+  PAID
+  FAILED
+  EXPIRED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  MIDTRANS
+  BANK_TRANSFER
+  CASH
+}
+
+enum PromoType {
+  PERCENTAGE
+  FIXED_AMOUNT
+}
+
+model Event {
+  id                    Int             @id @default(autoincrement())
+  name                  String
+  slug                  String          @unique
+  description           String          @db.Text
+  shortDesc             String?         @db.VarChar(255)
+  location              String
+  locationDetail        String?
+  province              String?
+  eventDate             DateTime?
+  startDate             DateTime?
+  endDate               DateTime?
+  registrationOpenDate  DateTime?
+  registrationCloseDate DateTime?
+  registrationStart     DateTime?
+  registrationEnd       DateTime?
+  status                EventStatus     @default(DRAFT)
+  maxParticipants       Int             @default(0)
+  bannerUrl             String?
+  logoUrl               String?
+  imageUrl              String?
+  website               String?
+  contactEmail          String?
+  contactPhone          String?
+  instagramHandle       String?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  categories            EventCategory[]
+  registrations         Registration[]
+  promoCodes            PromoCode[]
+}
+
+model EventCategory {
+  id              Int            @id @default(autoincrement())
+  eventId         Int
+  event           Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name            String
+  description     String?
+  distance        Decimal        @db.Decimal(6, 2)
+  earlyBirdPrice  Int?
+  earlyBirdUntil  DateTime?
+  regularPrice    Int
+  latePrice       Int?
+  lateFrom        DateTime?
+  currency        String         @default("IDR")
+  elevationGain   Int?
+  maxParticipants Int            @default(0)
+  currentCount    Int            @default(0)
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  registrations   Registration[]
+  waitlist        Waitlist[]
+
+  @@index([eventId])
+}
+
+model Registration {
+  id                Int                @id @default(autoincrement())
+  eventId           Int
+  event             Event              @relation(fields: [eventId], references: [id])
+  categoryId        Int
+  category          EventCategory      @relation(fields: [categoryId], references: [id])
+  userId            Int
+  registrationCode  String             @unique
+  fullName          String
+  email             String
+  phone             String
+  dateOfBirth       DateTime
+  gender            Gender
+  nationality       String             @default("WNI")
+  idNumber          String?
+  bloodType         BloodType?
+  address           String?            @db.Text
+  city              String?
+  province          String?
+  postalCode        String?
+  emergencyName     String?
+  emergencyPhone    String?
+  emergencyRelation String?
+  shirtSize         ShirtSize?
+  previousRace      String?            @db.Text
+  estimatedFinish   String?
+  medicalCondition  Boolean            @default(false)
+  medicalDetail     String?            @db.Text
+  agreeTerms        Boolean            @default(false)
+  agreeHealthDecl   Boolean            @default(false)
+  amount            Int
+  promoCodeId       Int?
+  promoCode         PromoCode?         @relation(fields: [promoCodeId], references: [id])
+  discount          Int                @default(0)
+  status            RegistrationStatus @default(PENDING)
+  bibNumber         String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  payment           Payment?
+
+  @@index([eventId])
+  @@index([categoryId])
+  @@index([userId])
+  @@index([promoCodeId])
+}
+
+model Payment {
+  id                  Int           @id @default(autoincrement())
+  registrationId      Int           @unique
+  registration        Registration  @relation(fields: [registrationId], references: [id])
+  amount              Int
+  method              PaymentMethod @default(MIDTRANS)
+  status              PaymentStatus @default(PENDING)
+  midtransOrderId     String?       @unique
+  midtransToken       String?       @db.Text
+  midtransRedirectUrl String?       @db.Text
+  paidAt              DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+}
+
+model PromoCode {
+  id            Int            @id @default(autoincrement())
+  eventId       Int?
+  event         Event?         @relation(fields: [eventId], references: [id])
+  code          String         @unique
+  type          PromoType
+  value         Int
+  maxUses       Int
+  usedCount     Int            @default(0)
+  validFrom     DateTime
+  validUntil    DateTime
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  registrations Registration[]
+
+  @@index([eventId])
+}
+
+model Waitlist {
+  id         Int           @id @default(autoincrement())
+  categoryId Int
+  category   EventCategory @relation(fields: [categoryId], references: [id])
+  userId     Int
+  email      String
+  fullName   String
+  createdAt  DateTime      @default(now())
+
+  @@index([categoryId])
+}
+
+// ==========================================
+// 4. BIB MODULE
+// ==========================================
+
+enum BibStatus {
+  AVAILABLE
+  ASSIGNED
+  PRINTED
+  DAMAGED
+}
+
+enum PrintStatus {
+  PENDING
+  PRINTING
+  PRINTED
+  DELIVERED
+}
+
+enum JobStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+enum PrintItemStatus {
+  PENDING
+  PRINTED
+  FAILED
+}
+
+model BibNumber {
+  id         Int            @id @default(autoincrement())
+  eventId    Int
+  bibNo      String
+  status     BibStatus      @default(AVAILABLE)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  assignment BibAssignment?
+
+  @@index([eventId])
+  @@map("bib_numbers")
+}
+
+model BibAssignment {
+  id             Int           @id @default(autoincrement())
+  bibNumberId    Int           @unique
+  bibNumber      BibNumber     @relation(fields: [bibNumberId], references: [id])
+  registrationId Int           @unique
+  assignedAt     DateTime      @default(now())
+  printStatus    PrintStatus   @default(PENDING)
+  printedAt      DateTime?
+  deliveredAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  printJob       PrintJobItem?
+
+  @@index([registrationId])
+  @@map("bib_assignments")
+}
+
+model PrintJob {
+  id           Int            @id @default(autoincrement())
+  eventId      Int
+  name         String
+  status       JobStatus      @default(PENDING)
+  totalBibs    Int
+  printedCount Int            @default(0)
+  startedAt    DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  items        PrintJobItem[]
+
+  @@index([eventId])
+  @@map("print_jobs")
+}
+
+model PrintJobItem {
+  id              Int             @id @default(autoincrement())
+  printJobId      Int
+  printJob        PrintJob        @relation(fields: [printJobId], references: [id])
+  bibAssignmentId Int             @unique
+  bibAssignment   BibAssignment   @relation(fields: [bibAssignmentId], references: [id])
+  status          PrintItemStatus @default(PENDING)
+  printedAt       DateTime?
+  createdAt       DateTime        @default(now())
+
+  @@index([printJobId])
+  @@map("print_job_items")
+}
+
+model BibTemplate {
+  id        Int      @id @default(autoincrement())
+  name      String
+  width     Float
+  height    Float
+  design    Json
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("bib_templates")
+}
+
+// ==========================================
+// 5. RACE PACK MODULE
+// ==========================================
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+  COLLECTED
+}
+
+model CollectionSlot {
+  id              Int           @id @default(autoincrement())
+  eventId         Int
+  date            DateTime
+  startTime       String
+  endTime         String
+  location        String
+  maxCapacity     Int
+  currentBookings Int           @default(0)
+  isActive        Boolean       @default(true)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  bookings        SlotBooking[]
+
+  @@index([eventId])
+  @@map("collection_slots")
+}
+
+model SlotBooking {
+  id             Int               @id @default(autoincrement())
+  slotId         Int
+  slot           CollectionSlot    @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  registrationId Int               @unique
+  userId         Int
+  status         BookingStatus     @default(CONFIRMED)
+  collectedAt    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  record         CollectionRecord?
+
+  @@index([slotId])
+  @@index([userId])
+  @@map("slot_bookings")
+}
+
+model CollectionRecord {
+  id          Int         @id @default(autoincrement())
+  bookingId   Int         @unique
+  booking     SlotBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  checkedInAt DateTime    @default(now())
+  checkedInBy Int
+  notes       String?
+  createdAt   DateTime    @default(now())
+
+  @@map("collection_records")
+}
+
+model RacePackItem {
+  id          Int        @id @default(autoincrement())
+  eventId     Int
+  name        String
+  description String?
+  quantity    Int
+  unit        String     @default("pcs")
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  inventory   Inventory?
+
+  @@index([eventId])
+  @@map("race_pack_items")
+}
+
+model Inventory {
+  id         Int          @id @default(autoincrement())
+  itemId     Int          @unique
+  item       RacePackItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  totalStock Int
+  allocated  Int          @default(0)
+  collected  Int          @default(0)
+  remaining  Int
+  updatedAt  DateTime     @updatedAt
+
+  @@map("inventories")
+}
+
+// ==========================================
+// 6. RESULT MODULE
+// ==========================================
+
+enum ResultStatus {
+  DNS
+  DNF
+  FINISHED
+}
+
+model RaceResult {
+  id           Int          @id @default(autoincrement())
+  eventId      Int
+  bibNumber    String
+  userId       Int
+  fullName     String
+  categoryName String
+  gunTime      String
+  chipTime     String
+  pace         String
+  distance     Float
+  rank         Int?
+  categoryRank Int?
+  genderRank   Int?
+  status       ResultStatus @default(FINISHED)
+  finishedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  certificate  Certificate?
+
+  @@index([eventId])
+  @@index([bibNumber])
+  @@index([eventId, bibNumber])
+  @@map("race_results")
+}
+
+model PhotoGallery {
+  id           Int        @id @default(autoincrement())
+  eventId      Int
+  url          String
+  thumbnailUrl String?
+  caption      String?
+  bibTags      String?
+  photographer String?
+  takenAt      DateTime?
+  isPublic     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  tags         PhotoTag[]
+
+  @@index([eventId])
+  @@map("photo_galleries")
+}
+
+model PhotoTag {
+  id        Int          @id @default(autoincrement())
+  photoId   Int
+  photo     PhotoGallery @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  bibNumber String
+  createdAt DateTime     @default(now())
+
+  @@index([bibNumber])
+  @@map("photo_tags")
+}
+
+model Certificate {
+  id             Int        @id @default(autoincrement())
+  eventId        Int
+  userId         Int
+  bibNumber      String
+  resultId       Int        @unique
+  result         RaceResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  templateId     Int?
+  certificateUrl String?
+  generatedAt    DateTime?
+  createdAt      DateTime   @default(now())
+
+  @@index([eventId])
+  @@index([bibNumber])
+  @@map("certificates")
+}
+
+model RaceStat {
+  id              Int      @id @default(autoincrement())
+  eventId         Int      @unique
+  totalFinishers  Int      @default(0)
+  totalDNF        Int      @default(0)
+  totalDNS        Int      @default(0)
+  maleFinishers   Int      @default(0)
+  femaleFinishers Int      @default(0)
+  avgFinishTime   String?
+  fastestTime     String?
+  slowestTime     String?
+  updatedAt       DateTime @updatedAt
+
+  @@map("race_stats")
+}
+
+// ==========================================
+// 7. NOTIFICATION MODULE
+// ==========================================
+
+enum TemplateType {
+  EMAIL
+  SMS
+  PUSH
+}
+
+enum LogStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model NotificationTemplate {
+  id        Int          @id @default(autoincrement())
+  name      String       @unique
+  subject   String
+  body      String       @db.Text
+  type      TemplateType @default(EMAIL)
+  variables Json?
+  isActive  Boolean      @default(true)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@map("notification_templates")
+}
+
+model NotificationLog {
+  id         Int       @id @default(autoincrement())
+  templateId Int?
+  recipient  String
+  subject    String?
+  body       String    @db.Text
+  type       String    @default("EMAIL")
+  status     LogStatus @default(PENDING)
+  sentAt     DateTime?
+  error      String?   @db.Text
+  metadata   Json?
+  createdAt  DateTime  @default(now())
+
+  @@map("notification_logs")
+}

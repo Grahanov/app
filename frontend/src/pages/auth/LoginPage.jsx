@@ -34,10 +34,19 @@ export default function LoginPage() {
     setIsSubmitting(true)
     try {
       const response = await login(data.email, data.password)
-      const { user, token } = response.data || response
+      const dataObj = response.data || response
+      const user = dataObj.user
+      const token = dataObj.accessToken || dataObj.token
       loginStore(user, token)
       toast.success(`Welcome back, ${user.fullName || user.email}!`)
-      navigate(redirect)
+
+      // If user is admin/organizer and logging in without specific redirect, go to admin
+      const isAdmin = ['SUPER_ADMIN', 'EVENT_ORGANIZER', 'ADMIN'].includes(user?.role?.toUpperCase())
+      if (isAdmin && redirect === '/dashboard') {
+        navigate('/admin')
+      } else {
+        navigate(redirect)
+      }
     } catch (error) {
       const message =
         error?.response?.data?.message ||
@@ -55,7 +64,7 @@ export default function LoginPage() {
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center space-x-2">
             <Flag className="h-10 w-10 text-primary-600" />
-            <span className="text-2xl font-bold text-primary-700">REMS</span>
+            <span className="text-2xl font-bold text-primary-700">North Bandung Trail</span>
           </Link>
           <h1 className="mt-6 text-3xl font-extrabold text-gray-900">Welcome back</h1>
           <p className="mt-2 text-gray-500 text-sm">Sign in to your account to continue</p>

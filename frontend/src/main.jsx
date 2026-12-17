@@ -15,6 +15,13 @@ const queryClient = new QueryClient({
   }
 })
 
+window.addEventListener('error', (event) => {
+  console.error('[UNCAUGHT ERROR]:', event.error || event.message)
+})
+window.addEventListener('unhandledrejection', (event) => {
+  console.error('[UNHANDLED REJECTION]:', event.reason)
+})
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>

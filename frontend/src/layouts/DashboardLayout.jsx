@@ -20,7 +20,7 @@ const navItems = [
   { to: '/dashboard/results', icon: Trophy, label: 'My Results' }
 ]
 
-export default function DashboardLayout() {
+export default function DashboardLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const navigate = useNavigate()
   const user = useAuthStore((state) => state.user)
@@ -41,7 +41,7 @@ export default function DashboardLayout() {
         <div className="flex items-center space-x-3 px-6 py-5 border-b border-gray-200">
           <Flag className="h-7 w-7 text-primary-600" />
           <div>
-            <span className="text-lg font-bold text-gray-900">REMS</span>
+            <span className="text-lg font-bold text-gray-900">North Bandung Trail</span>
             <p className="text-xs text-gray-500">My Account</p>
           </div>
           <button
@@ -107,7 +107,7 @@ export default function DashboardLayout() {
         </header>
 
         <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
-          <Outlet />
+          {children || <Outlet />}
         </main>
       </div>
     </div>

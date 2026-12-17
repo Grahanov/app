@@ -7,7 +7,7 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: rems_password
-      MYSQL_DATABASE: rems_auth
+      MYSQL_DATABASE: rems_db
     ports:
       - '3306:3306'
     volumes:
@@ -37,113 +37,32 @@ services:
     ports:
       - '80:80'
     depends_on:
-      - auth-service
-      - survey-service
-      - registration-service
-      - bib-service
-      - racepack-service
-      - result-service
-      - notification-service
+      - backend
+      - frontend
     networks:
       - rems-network
 
-  auth-service:
+  backend:
     build:
-      context: ./services/auth-service
+      context: ./backend
       dockerfile: Dockerfile
-    container_name: rems-auth-service
-    restart: unless-stopped
-    env_file: .env
-    ports:
-      - '3000:3000'
-    depends_on:
-      - mysql
-    networks:
-      - rems-network
-
-  survey-service:
-    build:
-      context: ./services/survey-service
-      dockerfile: Dockerfile
-    container_name: rems-survey-service
-    restart: unless-stopped
-    env_file: .env
-    ports:
-      - '3001:3001'
-    depends_on:
-      - mysql
-    networks:
-      - rems-network
-
-  registration-service:
-    build:
-      context: ./services/registration-service
-      dockerfile: Dockerfile
-    container_name: rems-registration-service
+    container_name: rems-backend
     restart: unless-stopped
     env_file: .env
     environment:
-      MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY}
-      MIDTRANS_CLIENT_KEY: ${MIDTRANS_CLIENT_KEY}
-      MIDTRANS_IS_PRODUCTION: ${MIDTRANS_IS_PRODUCTION:-false}
+      - PORT=5000
+      - DATABASE_URL=mysql://${DB_USER:-root}:${DB_PASSWORD:-rems_password}@mysql:3306/${DB_NAME:-rems_db}
+      - JWT_SECRET=${JWT_SECRET}
+      - MIDTRANS_SERVER_KEY=${MIDTRANS_SERVER_KEY}
+      - MIDTRANS_CLIENT_KEY=${MIDTRANS_CLIENT_KEY}
+      - MIDTRANS_IS_PRODUCTION=${MIDTRANS_IS_PRODUCTION:-false}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASS=${SMTP_PASS}
+      - FRONTEND_URL=${FRONTEND_URL}
     ports:
-      - '3002:3002'
-    depends_on:
-      - mysql
-    networks:
-      - rems-network
-
-  bib-service:
-    build:
-      context: ./services/bib-service
-      dockerfile: Dockerfile
-    container_name: rems-bib-service
-    restart: unless-stopped
-    env_file: .env
-    ports:
-      - '3003:3003'
-    depends_on:
-      - mysql
-    networks:
-      - rems-network
-
-  racepack-service:
-    build:
-      context: ./services/racepack-service
-      dockerfile: Dockerfile
-    container_name: rems-racepack-service
-    restart: unless-stopped
-    env_file: .env
-    ports:
-      - '3004:3004'
-    depends_on:
-      - mysql
-    networks:
-      - rems-network
-
-  result-service:
-    build:
-      context: ./services/result-service
-      dockerfile: Dockerfile
-    container_name: rems-result-service
-    restart: unless-stopped
-    env_file: .env
-    ports:
-      - '3005:3005'
-    depends_on:
-      - mysql
-    networks:
-      - rems-network
-
-  notification-service:
-    build:
-      context: ./services/notification-service
-      dockerfile: Dockerfile
-    container_name: rems-notification-service
-    restart: unless-stopped
-    env_file: .env
-    ports:
-      - '3006:3006'
+      - '5000:5000'
     depends_on:
       - mysql
     networks:

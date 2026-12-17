@@ -11,6 +11,7 @@ export default function Navbar() {
   const user = useAuthStore((state) => state.user)
   const logout = useAuthStore((state) => state.logout)
   const isAuthenticated = !!token && !!user
+  const isAdmin = ['SUPER_ADMIN', 'EVENT_ORGANIZER', 'ADMIN'].includes(user?.role?.toUpperCase())
 
   const handleLogout = () => {
     logout()
@@ -31,7 +32,7 @@ export default function Navbar() {
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-2">
             <Flag className="h-8 w-8 text-primary-600" />
-            <span className="text-xl font-bold text-primary-700">REMS</span>
+            <span className="text-xl font-bold text-primary-700">North Bandung Trail</span>
           </Link>
 
           {/* Desktop nav */}
@@ -92,7 +93,7 @@ export default function Navbar() {
                       <LayoutDashboard className="h-4 w-4" />
                       <span>Dashboard</span>
                     </Link>
-                    {user?.role === 'admin' && (
+                    {isAdmin && (
                       <Link
                         to="/admin"
                         onClick={() => setUserMenuOpen(false)}
@@ -182,6 +183,15 @@ export default function Navbar() {
               >
                 Dashboard
               </Link>
+              {isAdmin && (
+                <Link
+                  to="/admin"
+                  onClick={() => setIsOpen(false)}
+                  className="block py-2 text-primary-700 font-semibold"
+                >
+                  Admin Panel
+                </Link>
+              )}
               <button
                 onClick={() => { handleLogout(); setIsOpen(false) }}
                 className="block w-full text-left py-2 text-red-600"

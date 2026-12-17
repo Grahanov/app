@@ -33,8 +33,8 @@ function detectPricingTier(category) {
 export const createRegistration = async (req, res) => {
   try {
     const {
-      eventId, categoryId,
-      fullName, email, phone, dateOfBirth, gender,
+      eventId, eventSlug, categoryId,
+      fullName, email, phone, dateOfBirth, birthDate, gender,
       nationality, idNumber, bloodType,
       address, city, province, postalCode,
       emergencyName, emergencyPhone, emergencyRelation,
@@ -45,11 +45,20 @@ export const createRegistration = async (req, res) => {
     } = req.body
 
     const userId = req.user.id
+    const effectiveDob = dateOfBirth || birthDate
 
-    // Validate event
-    const event = await prisma.event.findUnique({
-      where: { id: parseInt(eventId) }
-    })
+    // Validate event (supports eventId or eventSlug)
+    let event = null
+    const parsedEventId = eventId ? parseInt(eventId) : null
+    if (parsedEventId && !isNaN(parsedEventId)) {
+      event = await prisma.event.findUnique({
+        where: { id: parsedEventId }
+      })
+    } else if (eventSlug) {
+      event = await prisma.event.findUnique({
+        where: { slug: eventSlug }
+      })
+    }
     if (!event) return errorResponse(res, 'Event not found', 404)
     if (event.status !== 'REGISTRATION_OPEN') {
       return errorResponse(res, 'Registration is not open for this event', 400)
@@ -57,7 +66,7 @@ export const createRegistration = async (req, res) => {
 
     // Validate category
     const category = await prisma.eventCategory.findFirst({
-      where: { id: parseInt(categoryId), eventId: parseInt(eventId), isActive: true }
+      where: { id: parseInt(categoryId), eventId: event.id, isActive: true }
     })
     if (!category) return errorResponse(res, 'Category not found or inactive', 404)
 
@@ -97,7 +106,7 @@ export const createRegistration = async (req, res) => {
         where: {
           code: promoCodeInput,
           isActive: true,
-          eventId: parseInt(eventId),
+          eventId: event.id,
         }
       })
 
@@ -136,14 +145,14 @@ export const createRegistration = async (req, res) => {
     const result = await prisma.$transaction(async (tx) => {
       const registration = await tx.registration.create({
         data: {
-          eventId: parseInt(eventId),
+          eventId: event.id,
           categoryId: parseInt(categoryId),
           userId,
           registrationCode,
           fullName,
           email,
           phone,
-          dateOfBirth: new Date(dateOfBirth),
+          dateOfBirth: new Date(effectiveDob),
           gender,
           nationality: nationality || 'WNI',
           idNumber: idNumber || null,
@@ -361,5 +370,167 @@ export const checkDuplicate = async (req, res) => {
   } catch (err) {
     console.error(err)
     return errorResponse(res, 'Failed to check duplicate', 500)
+  }
+}
+
+// GET /api/admin/registrations
+export const getAllRegistrations = async (req, res) => {
+  try {
+    const page = Math.max(1, parseInt(req.query.page) || 1)
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10))
+    const skip = (page - 1) * limit
+
+    const { search, eventId, status, paymentStatus } = req.query
+
+    const where = {}
+    if (eventId) {
+      where.eventId = parseInt(eventId)
+    }
+    if (status) {
+      where.status = status
+    }
+    if (paymentStatus) {
+      where.payment = { status: paymentStatus }
+    }
+    if (search && search.trim()) {
+      const s = search.trim()
+      where.OR = [
+        { fullName: { contains: s } },
+        { email: { contains: s } },
+        { registrationCode: { contains: s } }
+      ]
+    }
+
+    const [total, registrations] = await Promise.all([
+      prisma.registration.count({ where }),
+      prisma.registration.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          event: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              eventDate: true,
+              location: true,
+            }
+          },
+          category: {
+            select: {
+              id: true,
+              name: true,
+              distance: true,
+              regularPrice: true,
+            }
+          },
+          payment: true,
+          promoCode: {
+            select: {
+              id: true,
+              code: true,
+              type: true,
+              value: true,
+            }
+          }
+        }
+      })
+    ])
+
+    return successResponse(res, {
+      registrations,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit)
+      }
+    }, 'All registrations fetched')
+  } catch (err) {
+    console.error(err)
+    return errorResponse(res, 'Failed to fetch admin registrations', 500)
+  }
+}
+
+// GET /api/admin/export
+export const exportRegistrationsCSV = async (req, res) => {
+  try {
+    const { search, eventId, status, paymentStatus } = req.query
+
+    const where = {}
+    if (eventId) {
+      where.eventId = parseInt(eventId)
+    }
+    if (status) {
+      where.status = status
+    }
+    if (paymentStatus) {
+      where.payment = { status: paymentStatus }
+    }
+    if (search && search.trim()) {
+      const s = search.trim()
+      where.OR = [
+        { fullName: { contains: s } },
+        { email: { contains: s } },
+        { registrationCode: { contains: s } }
+      ]
+    }
+
+    const registrations = await prisma.registration.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        event: { select: { name: true } },
+        category: { select: { name: true, distance: true } },
+        payment: true,
+      }
+    })
+
+    const headers = [
+      'Kode Registrasi',
+      'Nama Lengkap',
+      'Email',
+      'No. Telepon',
+      'Jenis Kelamin',
+      'Event',
+      'Kategori',
+      'Total Biaya (IDR)',
+      'Status Registrasi',
+      'Status Pembayaran',
+      'No. BIB',
+      'Tanggal Daftar'
+    ]
+
+    const escapeCsv = (val) => {
+      if (val == null) return '""'
+      const str = String(val).replace(/"/g, '""')
+      return `"${str}"`
+    }
+
+    const rows = registrations.map((r) => [
+      escapeCsv(r.registrationCode),
+      escapeCsv(r.fullName),
+      escapeCsv(r.email),
+      escapeCsv(r.phone),
+      escapeCsv(r.gender),
+      escapeCsv(r.event?.name || '-'),
+      escapeCsv(r.category?.name || '-'),
+      escapeCsv(r.amount),
+      escapeCsv(r.status),
+      escapeCsv(r.payment?.status || '-'),
+      escapeCsv(r.bibNumber || '-'),
+      escapeCsv(new Date(r.createdAt).toISOString())
+    ].join(','))
+
+    const csvContent = [headers.join(','), ...rows].join('\r\n')
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8')
+    res.setHeader('Content-Disposition', `attachment; filename="registrations-${Date.now()}.csv"`)
+    return res.status(200).send(csvContent)
+  } catch (err) {
+    console.error(err)
+    return errorResponse(res, 'Failed to export registrations CSV', 500)
   }
 }

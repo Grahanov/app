@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import {
   Map,
   ClipboardList,
@@ -8,38 +9,37 @@ import {
   ArrowRight,
   Users,
   Calendar,
-  CheckCircle
+  CheckCircle,
+  Loader2
 } from 'lucide-react'
 import EventCard from '../../components/events/EventCard.jsx'
+import eventService from '../../services/eventService.js'
+
+function mapStatus(status) {
+  switch (status) {
+    case 'REGISTRATION_OPEN':
+      return 'open'
+    case 'DRAFT':
+    case 'PUBLISHED':
+      return 'upcoming'
+    case 'REGISTRATION_CLOSED':
+    case 'COMPLETED':
+      return 'closed'
+    case 'CANCELLED':
+      return 'cancelled'
+    default:
+      return 'upcoming'
+  }
+}
 
 const mockEvents = [
   {
     id: 1,
-    name: 'Borobudur Marathon 2024',
-    slug: 'borobudur-marathon-2024',
-    date: '2024-11-17',
-    location: 'Magelang, Jawa Tengah',
+    name: 'Mountain Trail Challenge 2025',
+    slug: 'mountain-trail-challenge-2025',
+    date: '2025-08-17',
+    location: 'Gunung Prau, Wonosobo, Jawa Tengah',
     categoryCount: 4,
-    status: 'open',
-    image: null
-  },
-  {
-    id: 2,
-    name: 'Bali International Marathon',
-    slug: 'bali-international-marathon-2024',
-    date: '2024-08-25',
-    location: 'Gianyar, Bali',
-    categoryCount: 3,
-    status: 'upcoming',
-    image: null
-  },
-  {
-    id: 3,
-    name: 'Jakarta Night Run 2024',
-    slug: 'jakarta-night-run-2024',
-    date: '2024-12-07',
-    location: 'Jakarta Pusat, DKI Jakarta',
-    categoryCount: 2,
     status: 'open',
     image: null
   }
@@ -90,6 +90,25 @@ const stats = [
 ]
 
 export default function HomePage() {
+  const { data: eventsData, isLoading } = useQuery({
+    queryKey: ['featuredEvents'],
+    queryFn: () => eventService.getEvents({ limit: 6 })
+  })
+
+  const apiEvents = eventsData?.data?.events || eventsData?.events || []
+  const displayEvents = apiEvents.length > 0
+    ? apiEvents.map((e) => ({
+      id: e.id,
+      name: e.name,
+      slug: e.slug,
+      date: e.eventDate || e.date,
+      location: e.location,
+      categoryCount: Array.isArray(e.categories) ? e.categories.length : (e.categoryCount || 0),
+      status: mapStatus(e.status),
+      image: e.imageUrl || e.bannerUrl || null
+    }))
+    : mockEvents
+
   return (
     <div className="bg-gray-50">
       {/* Hero Section */}
@@ -105,12 +124,12 @@ export default function HomePage() {
               🏁 Race Event Management Platform
             </span>
             <h1 className="text-4xl md:text-6xl font-extrabold leading-tight mb-6">
-              Race Event <br />
-              <span className="text-secondary-300">Management</span> <br />
-              System
+              North Bandung <br />
+              <span className="text-secondary-300">Trail</span> <br />
+              Running Portal
             </h1>
             <p className="text-lg md:text-xl text-blue-100 mb-8 leading-relaxed max-w-2xl">
-              From route design to race results — REMS handles every step of your running event.
+              From route design to race results — North Bandung Trail handles every step of your running event.
               Register online, collect your race pack, and find your results all in one place.
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
@@ -163,10 +182,10 @@ export default function HomePage() {
         <div className="text-center mb-14">
           <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">How It Works</h2>
           <p className="text-gray-500 text-lg max-w-2xl mx-auto">
-            Five steps from planning to podium. We manage every detail so runners can focus on running.
+            Dari Pelari untuk pelari, Friend support Friend
           </p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {/*         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {steps.map(({ icon: Icon, step, title, description }) => (
             <div
               key={step}
@@ -182,7 +201,7 @@ export default function HomePage() {
               <p className="text-gray-500 text-sm leading-relaxed">{description}</p>
             </div>
           ))}
-        </div>
+        </div> */}
       </section>
 
       {/* Featured Events */}
@@ -204,7 +223,7 @@ export default function HomePage() {
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-            {mockEvents.map((event) => (
+            {displayEvents.map((event) => (
               <EventCard key={event.id} event={event} />
             ))}
           </div>

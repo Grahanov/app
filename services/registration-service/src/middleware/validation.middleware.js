@@ -16,7 +16,8 @@ export const registerValidation = [
     .normalizeEmail(),
 
   check('phone')
-    .isMobilePhone()
+    .trim()
+    .isLength({ min: 8, max: 20 })
     .withMessage('Must be a valid phone number'),
 
   check('gender')
@@ -24,8 +25,17 @@ export const registerValidation = [
     .withMessage('Gender must be MALE or FEMALE'),
 
   check('dateOfBirth')
-    .isISO8601()
-    .withMessage('Date of birth must be a valid ISO 8601 date'),
+    .custom((value, { req }) => {
+      const val = value || req.body.birthDate
+      if (!val) {
+        throw new Error('Date of birth is required')
+      }
+      const d = new Date(val)
+      if (isNaN(d.getTime())) {
+        throw new Error('Date of birth must be a valid ISO 8601 date')
+      }
+      return true
+    }),
 
   check('nationality')
     .optional()

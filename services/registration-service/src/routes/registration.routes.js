@@ -9,14 +9,18 @@ import {
 import {
   getEvents,
   getEventBySlug,
+  getEventById,
   createEvent,
   updateEvent,
   deleteEvent,
+  deleteEventCategory,
 } from '../controllers/event.controller.js'
 
 import {
   createRegistration,
   getMyRegistrations,
+  getAllRegistrations,
+  exportRegistrationsCSV,
   getRegistrationById,
   updateRegistrationStatus,
   cancelRegistration,
@@ -58,7 +62,7 @@ router.get('/payment/status/:registrationId', authenticate, getPaymentStatus)
 // ── Admin routes ──────────────────────────────────────────────────────────────
 const adminMiddleware = [authenticate, requireRole('SUPER_ADMIN', 'EVENT_ORGANIZER')]
 
-router.get('/admin/registrations', ...adminMiddleware, getMyRegistrations)
+router.get('/admin/registrations', ...adminMiddleware, getAllRegistrations)
 router.get('/admin/registrations/:id', ...adminMiddleware, getRegistrationById)
 router.put('/admin/registrations/:id/status', ...adminMiddleware, updateRegistrationStatus)
 
@@ -69,14 +73,13 @@ router.post(
   handleValidationErrors,
   createEvent
 )
+router.get('/admin/events/:id', ...adminMiddleware, getEventById)
 router.put('/admin/events/:id', ...adminMiddleware, updateEvent)
 router.delete('/admin/events/:id', ...adminMiddleware, deleteEvent)
+router.delete('/admin/events/:eventId/categories/:categoryId', ...adminMiddleware, deleteEventCategory)
 
-// Admin export (CSV) — basic placeholder returning JSON for now
-router.get('/admin/export', ...adminMiddleware, async (req, res) => {
-  const { successResponse } = await import('../utils/response.js')
-  return successResponse(res, { message: 'CSV export endpoint — implement in FEAT-003' }, 'Export')
-})
+// Admin export (CSV)
+router.get('/admin/export', ...adminMiddleware, exportRegistrationsCSV)
 
 // Admin promo codes
 router.post('/admin/promo-codes', ...adminMiddleware, async (req, res) => {

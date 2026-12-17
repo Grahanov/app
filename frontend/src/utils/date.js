@@ -1,5 +1,8 @@
 export function formatDate(dateStr) {
-  return new Date(dateStr).toLocaleDateString('id-ID', {
+  if (!dateStr) return '-'
+  const d = new Date(dateStr)
+  if (isNaN(d.getTime())) return '-'
+  return d.toLocaleDateString('id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -8,7 +11,10 @@ export function formatDate(dateStr) {
 }
 
 export function formatDateShort(dateStr) {
-  return new Date(dateStr).toLocaleDateString('id-ID', {
+  if (!dateStr) return '-'
+  const d = new Date(dateStr)
+  if (isNaN(d.getTime())) return '-'
+  return d.toLocaleDateString('id-ID', {
     day: 'numeric',
     month: 'long',
     year: 'numeric'

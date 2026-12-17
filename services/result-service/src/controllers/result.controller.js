@@ -1,6 +1,34 @@
 import prisma from '../config/database.js'
 import { successResponse, errorResponse } from '../utils/response.js'
 
+// GET /api/result/my
+export const getMyResults = async (req, res) => {
+  try {
+    const userId = req.user.id
+    const { bib } = req.query
+
+    const orConditions = [{ userId: parseInt(userId) }]
+    if (bib) {
+      orConditions.push({ bibNumber: String(bib) })
+    }
+
+    const results = await prisma.raceResult.findMany({
+      where: {
+        OR: orConditions
+      },
+      include: {
+        certificate: true
+      },
+      orderBy: { createdAt: 'desc' }
+    })
+
+    return successResponse(res, { results }, 'My race results fetched successfully')
+  } catch (err) {
+    console.error('getMyResults error:', err)
+    return errorResponse(res, 'Failed to fetch my race results', 500)
+  }
+}
+
 // ── Results ───────────────────────────────────────────────────────────────────
 
 // POST /api/result/import
@@ -67,7 +95,7 @@ export const importResults = async (req, res) => {
 }
 
 // GET /api/result/:eventId
-// Query: page, limit, category, status
+// Query: page, limit, category, status, search
 export const getLeaderboard = async (req, res) => {
   try {
     const eventId = parseInt(req.params.eventId)
@@ -78,14 +106,29 @@ export const getLeaderboard = async (req, res) => {
     const skip = (page - 1) * limit
 
     const where = { eventId }
-    if (req.query.category) where.categoryName = req.query.category
-    if (req.query.status) where.status = req.query.status
+    if (req.query.category && req.query.category !== 'ALL') {
+      where.categoryName = req.query.category
+    }
+    if (req.query.status && req.query.status !== 'ALL') {
+      where.status = req.query.status
+    }
+    if (req.query.search) {
+      where.OR = [
+        { fullName: { contains: req.query.search } },
+        { bibNumber: { contains: req.query.search } }
+      ]
+    }
 
     const [total, results] = await Promise.all([
       prisma.raceResult.count({ where }),
       prisma.raceResult.findMany({
         where,
-        orderBy: [{ rank: 'asc' }, { chipTime: 'asc' }],
+        orderBy: [
+          { status: 'desc' }, // FINISHED ('F') comes before DNF/DNS ('D')
+          { rank: 'asc' },
+          { chipTime: 'asc' }
+        ],
+        include: { certificate: true },
         skip,
         take: limit
       })
@@ -298,5 +341,201 @@ export const getStats = async (req, res) => {
   } catch (err) {
     console.error(err)
     return errorResponse(res, 'Failed to fetch stats', 500)
+  }
+}
+
+// ── Manual Result Management & Recalculation ──────────────────────────────────
+
+// POST /api/result/record
+export const recordResult = async (req, res) => {
+  try {
+    const {
+      eventId, bibNumber, userId, fullName, categoryName,
+      gunTime, chipTime, pace, distance,
+      rank, categoryRank, genderRank, status, finishedAt
+    } = req.body
+
+    if (!eventId || !bibNumber || !fullName || !categoryName) {
+      return errorResponse(res, 'eventId, bibNumber, fullName, and categoryName are required', 400)
+    }
+
+    const data = {
+      eventId: parseInt(eventId),
+      bibNumber: String(bibNumber),
+      userId: userId ? parseInt(userId) : 0,
+      fullName,
+      categoryName,
+      gunTime: gunTime || '00:00:00',
+      chipTime: chipTime || '00:00:00',
+      pace: pace || '0:00/km',
+      distance: distance ? parseFloat(distance) : 10.0,
+      rank: rank ? parseInt(rank) : null,
+      categoryRank: categoryRank ? parseInt(categoryRank) : null,
+      genderRank: genderRank ? parseInt(genderRank) : null,
+      status: status || 'FINISHED',
+      finishedAt: finishedAt ? new Date(finishedAt) : new Date()
+    }
+
+    const existing = await prisma.raceResult.findFirst({
+      where: { eventId: parseInt(eventId), bibNumber: String(bibNumber) }
+    })
+
+    let record
+    if (existing) {
+      record = await prisma.raceResult.update({ where: { id: existing.id }, data })
+    } else {
+      record = await prisma.raceResult.create({ data })
+    }
+
+    return successResponse(res, { result: record }, 'Result recorded successfully', 201)
+  } catch (err) {
+    console.error(err)
+    return errorResponse(res, 'Failed to record result', 500)
+  }
+}
+
+// PUT /api/result/:id
+export const updateResult = async (req, res) => {
+  try {
+    const id = parseInt(req.params.id)
+    if (isNaN(id)) return errorResponse(res, 'Invalid id', 400)
+
+    const existing = await prisma.raceResult.findUnique({ where: { id } })
+    if (!existing) return errorResponse(res, 'Result not found', 404)
+
+    const {
+      bibNumber, fullName, categoryName,
+      gunTime, chipTime, pace, distance,
+      rank, categoryRank, genderRank, status, finishedAt
+    } = req.body
+
+    const data = {}
+    if (bibNumber !== undefined) data.bibNumber = String(bibNumber)
+    if (fullName !== undefined) data.fullName = fullName
+    if (categoryName !== undefined) data.categoryName = categoryName
+    if (gunTime !== undefined) data.gunTime = gunTime
+    if (chipTime !== undefined) data.chipTime = chipTime
+    if (pace !== undefined) data.pace = pace
+    if (distance !== undefined) data.distance = parseFloat(distance)
+    if (rank !== undefined) data.rank = rank ? parseInt(rank) : null
+    if (categoryRank !== undefined) data.categoryRank = categoryRank ? parseInt(categoryRank) : null
+    if (genderRank !== undefined) data.genderRank = genderRank ? parseInt(genderRank) : null
+    if (status !== undefined) data.status = status
+    if (finishedAt !== undefined) data.finishedAt = finishedAt ? new Date(finishedAt) : null
+
+    const updated = await prisma.raceResult.update({
+      where: { id },
+      data
+    })
+
+    return successResponse(res, { result: updated }, 'Result updated successfully')
+  } catch (err) {
+    console.error(err)
+    return errorResponse(res, 'Failed to update result', 500)
+  }
+}
+
+// DELETE /api/result/:id
+export const deleteResult = async (req, res) => {
+  try {
+    const id = parseInt(req.params.id)
+    if (isNaN(id)) return errorResponse(res, 'Invalid id', 400)
+
+    await prisma.raceResult.delete({ where: { id } })
+    return successResponse(res, null, 'Result deleted successfully')
+  } catch (err) {
+    console.error(err)
+    return errorResponse(res, 'Failed to delete result', 500)
+  }
+}
+
+// POST /api/result/recalculate/:eventId
+export const recalculateRanksAndStats = async (req, res) => {
+  try {
+    const eventId = parseInt(req.params.eventId)
+    if (isNaN(eventId)) return errorResponse(res, 'Invalid eventId', 400)
+
+    const finished = await prisma.raceResult.findMany({
+      where: { eventId, status: 'FINISHED' },
+      orderBy: { chipTime: 'asc' }
+    })
+
+    const categoryCounters = {}
+    for (let i = 0; i < finished.length; i++) {
+      const item = finished[i]
+      const overallRank = i + 1
+      categoryCounters[item.categoryName] = (categoryCounters[item.categoryName] || 0) + 1
+      const catRank = categoryCounters[item.categoryName]
+
+      await prisma.raceResult.update({
+        where: { id: item.id },
+        data: {
+          rank: overallRank,
+          categoryRank: catRank
+        }
+      })
+    }
+
+    // Reset ranks for DNF and DNS
+    await prisma.raceResult.updateMany({
+      where: { eventId, status: { in: ['DNF', 'DNS'] } },
+      data: { rank: null, categoryRank: null, genderRank: null }
+    })
+
+    // Compute stats
+    const [totalFinishers, totalDNF, totalDNS] = await Promise.all([
+      prisma.raceResult.count({ where: { eventId, status: 'FINISHED' } }),
+      prisma.raceResult.count({ where: { eventId, status: 'DNF' } }),
+      prisma.raceResult.count({ where: { eventId, status: 'DNS' } })
+    ])
+
+    const fastest = finished.length > 0 ? finished[0].chipTime : null
+    const slowest = finished.length > 0 ? finished[finished.length - 1].chipTime : null
+
+    // Compute average time
+    let avgFinishTime = null
+    if (finished.length > 0) {
+      const totalSeconds = finished.reduce((acc, curr) => {
+        const parts = curr.chipTime.split(':').map(Number)
+        if (parts.length === 3) {
+          return acc + parts[0] * 3600 + parts[1] * 60 + parts[2]
+        }
+        return acc
+      }, 0)
+      const avgSec = Math.round(totalSeconds / finished.length)
+      const h = String(Math.floor(avgSec / 3600)).padStart(2, '0')
+      const m = String(Math.floor((avgSec % 3600) / 60)).padStart(2, '0')
+      const s = String(avgSec % 60).padStart(2, '0')
+      avgFinishTime = `${h}:${m}:${s}`
+    }
+
+    const stat = await prisma.raceStat.upsert({
+      where: { eventId },
+      create: {
+        eventId,
+        totalFinishers,
+        totalDNF,
+        totalDNS,
+        fastestTime: fastest,
+        slowestTime: slowest,
+        avgFinishTime
+      },
+      update: {
+        totalFinishers,
+        totalDNF,
+        totalDNS,
+        fastestTime: fastest,
+        slowestTime: slowest,
+        avgFinishTime
+      }
+    })
+
+    return successResponse(res, {
+      recalculatedCount: finished.length,
+      stats: stat
+    }, 'Ranks and stats recalculated successfully')
+  } catch (err) {
+    console.error(err)
+    return errorResponse(res, 'Failed to recalculate ranks and stats', 500)
   }
 }

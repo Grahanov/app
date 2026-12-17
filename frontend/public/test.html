@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <h1>Setting Auth and redirecting...</h1>
+  <script>
+    localStorage.setItem('rems_token', 'test_dummy_token');
+    localStorage.setItem('rems_user', JSON.stringify({ id: 1, email: 'admin@rems.id', role: 'SUPER_ADMIN' }));
+    window.location.replace('/admin');
+  </script>
+</body>
+</html>
