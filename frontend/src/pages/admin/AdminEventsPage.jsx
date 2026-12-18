@@ -411,11 +411,18 @@ export default function AdminEventsPage() {
   const pagination = data?.data?.pagination || data?.pagination || { total: events.length, totalPages: 1 }
 
   // Mutations
+  const invalidateAllEventQueries = () => {
+    queryClient.invalidateQueries({ queryKey: ['adminEvents'] })
+    queryClient.invalidateQueries({ queryKey: ['events'] })
+    queryClient.invalidateQueries({ queryKey: ['featuredEvents'] })
+    queryClient.invalidateQueries({ queryKey: ['event'] })
+  }
+
   const createMutation = useMutation({
     mutationFn: (payload) => eventService.createEvent(payload),
     onSuccess: () => {
       toast.success('Event berhasil dibuat!')
-      queryClient.invalidateQueries({ queryKey: ['adminEvents'] })
+      invalidateAllEventQueries()
       setIsFormModalOpen(false)
     },
     onError: (err) => {
@@ -427,7 +434,7 @@ export default function AdminEventsPage() {
     mutationFn: ({ id, payload }) => eventService.updateEvent(id, payload),
     onSuccess: () => {
       toast.success('Event berhasil diperbarui!')
-      queryClient.invalidateQueries({ queryKey: ['adminEvents'] })
+      invalidateAllEventQueries()
       setIsFormModalOpen(false)
     },
     onError: (err) => {
@@ -439,7 +446,7 @@ export default function AdminEventsPage() {
     mutationFn: ({ id, status }) => eventService.updateEvent(id, { status }),
     onSuccess: () => {
       toast.success('Status event berhasil diubah')
-      queryClient.invalidateQueries({ queryKey: ['adminEvents'] })
+      invalidateAllEventQueries()
     },
     onError: (err) => {
       toast.error(err?.response?.data?.message || 'Gagal mengubah status event')
@@ -1190,7 +1197,9 @@ export default function AdminEventsPage() {
                       label="Banner Event (Landscape)"
                       description="Foto utama event untuk hero, card, dan halaman detail (Ukuran web standard: max 1200x800px)"
                       value={formData.bannerUrl}
-                      onChange={(url) => setFormData({ ...formData, bannerUrl: url, imageUrl: url })}
+                      onChange={(url) =>
+                        setFormData((prev) => ({ ...prev, bannerUrl: url, imageUrl: url }))
+                      }
                       maxWidth={1200}
                       maxHeight={800}
                       folder="events"
@@ -1201,7 +1210,7 @@ export default function AdminEventsPage() {
                       label="Logo Event / Icon"
                       description="Logo resmi atau badge event (Ukuran web standard: max 400x400px)"
                       value={formData.logoUrl}
-                      onChange={(url) => setFormData({ ...formData, logoUrl: url })}
+                      onChange={(url) => setFormData((prev) => ({ ...prev, logoUrl: url }))}
                       maxWidth={400}
                       maxHeight={400}
                       folder="logos"

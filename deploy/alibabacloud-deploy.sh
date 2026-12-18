@@ -18,6 +18,13 @@ cd "$APP_DIR/backend"
 npm install --silent
 npx prisma generate
 
+# Pastikan direktori uploads tersedia dan persisten
+mkdir -p "$APP_DIR/backend/uploads/events" "$APP_DIR/backend/uploads/logos"
+if [ -d "$APP_DIR/frontend/public/uploads" ]; then
+    cp -rn "$APP_DIR/frontend/public/uploads/"* "$APP_DIR/backend/uploads/" 2>/dev/null || true
+fi
+chmod -R 775 "$APP_DIR/backend/uploads" || true
+
 # Pastikan schema database sudah sinkron
 echo "🗄️ Sinkronisasi schema database MySQL..."
 npx prisma db push --skip-generate || true
@@ -31,7 +38,13 @@ npm run build
 echo "🚚 Menyalin hasil build ke web root Nginx ($HTML_DIR)..."
 sudo rm -rf "$HTML_DIR"/*
 sudo cp -r "$APP_DIR/frontend/dist"/* "$HTML_DIR"/
+
+# Hubungkan symlink /uploads di web root Nginx langsung ke folder uploads backend agar gambar upload selalu tampil
+sudo rm -rf "$HTML_DIR/uploads"
+sudo ln -sfn "$APP_DIR/backend/uploads" "$HTML_DIR/uploads"
+
 sudo chown -R nginx:nginx "$HTML_DIR" || sudo chown -R www-data:www-data "$HTML_DIR" || sudo chown -R $USER:$USER "$HTML_DIR"
+sudo chown -R $USER:nginx "$APP_DIR/backend/uploads" 2>/dev/null || sudo chown -R $USER:$USER "$APP_DIR/backend/uploads"
 
 # 3. Reload Backend dengan PM2
 echo "🚀 [3/4] Menjalankan/Reload Backend dengan PM2..."

@@ -59,10 +59,17 @@ export const uploadImage = async (req, res) => {
 
     await fs.writeFile(filePath, buffer)
 
-    try {
-      const frontendFilePath = path.join(frontendPublicUploads, filename)
-      await fs.writeFile(frontendFilePath, buffer)
-    } catch (_) {}
+    // Sync to frontend/public/uploads (dev) and /var/www/northbandungtrail.com/html/uploads (prod) if accessible
+    const syncDirs = [
+      frontendPublicUploads,
+      path.join('/var/www/northbandungtrail.com/html/uploads', safeFolder)
+    ]
+    for (const dir of syncDirs) {
+      try {
+        await fs.mkdir(dir, { recursive: true })
+        await fs.writeFile(path.join(dir, filename), buffer)
+      } catch (_) {}
+    }
 
     const publicUrl = `/uploads/${safeFolder}/${filename}`
 
