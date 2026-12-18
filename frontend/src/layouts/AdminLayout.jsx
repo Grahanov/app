@@ -12,7 +12,8 @@ import {
   LogOut,
   Menu,
   X,
-  User
+  User,
+  Instagram
 } from 'lucide-react'
 import useAuthStore from '../store/authStore.js'
 import ErrorBoundary from '../components/common/ErrorBoundary.jsx'
@@ -54,9 +55,18 @@ export default function AdminLayout() {
             <span className="font-heading font-extrabold text-sm tracking-[0.14em] text-cream uppercase block">
               North Bandung Trail
             </span>
-            <p className="text-[10px] font-semibold text-lime uppercase tracking-widest">
-              By KauYou! · Admin
-            </p>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <a
+                href="https://www.instagram.com/haikauyou/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[10px] font-bold text-lime hover:text-white uppercase tracking-wider bg-lime/10 px-1.5 py-0.5 rounded border border-lime/30 transition-colors"
+              >
+                <Instagram className="w-2.5 h-2.5" />
+                <span>KauYou!</span>
+              </a>
+              <span className="text-[10px] text-cream/60">· Admin</span>
+            </div>
           </div>
           <button
             className="ml-auto lg:hidden text-cream/70 hover:text-white"
@@ -109,20 +119,21 @@ export default function AdminLayout() {
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top header */}
-        <header className="bg-paper border-b border-ink/10 px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-xs">
+        <header className="bg-gradient-to-r from-[#0e2218] via-[#183a2a] to-[#0e2218] border-b border-lime/20 px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-md text-white">
           <button
-            className="lg:hidden text-ink/70 hover:text-ink mr-3"
+            className="lg:hidden text-white/80 hover:text-white mr-3"
             onClick={() => setSidebarOpen(true)}
           >
             <Menu className="h-6 w-6" />
           </button>
           <div className="flex-1 lg:flex-none">
-            <h1 className="font-heading text-base font-bold text-ink">
-              Trail Operations & Event Command
+            <h1 className="font-heading text-base font-bold text-white flex items-center gap-2">
+              <span className="text-lime">↟</span>
+              <span>Trail Operations & Event Command</span>
             </h1>
           </div>
           <div className="flex items-center space-x-3">
-            <div className="flex items-center space-x-2 text-xs text-ink bg-cream px-3 py-1.5 rounded-full border border-ink/10 font-heading">
+            <div className="flex items-center space-x-2 text-xs text-white bg-forest-dark/80 px-3 py-1.5 rounded-full border border-lime/30 font-heading">
               <div className="bg-forest rounded-full p-1 text-lime">
                 <User className="h-3.5 w-3.5" />
               </div>

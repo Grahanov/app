@@ -29,69 +29,13 @@ function mapEventStatus(status) {
   }
 }
 
-const mockEvents = [
-  {
-    id: 1,
-    name: 'Borobudur Marathon 2024',
-    slug: 'borobudur-marathon-2024',
-    eventDate: '2024-11-17',
-    location: 'Magelang, Jawa Tengah',
-    categories: [1, 2, 3, 4],
-    status: 'REGISTRATION_OPEN'
-  },
-  {
-    id: 2,
-    name: 'Bali International Marathon',
-    slug: 'bali-international-marathon-2024',
-    eventDate: '2024-08-25',
-    location: 'Gianyar, Bali',
-    categories: [1, 2, 3],
-    status: 'DRAFT'
-  },
-  {
-    id: 3,
-    name: 'Jakarta Night Run 2024',
-    slug: 'jakarta-night-run-2024',
-    eventDate: '2024-12-07',
-    location: 'Jakarta Pusat, DKI Jakarta',
-    categories: [1, 2],
-    status: 'REGISTRATION_OPEN'
-  },
-  {
-    id: 4,
-    name: 'Dieng Caldera Race 2024',
-    slug: 'dieng-caldera-race-2024',
-    eventDate: '2024-09-15',
-    location: 'Dieng, Jawa Tengah',
-    categories: [1, 2, 3],
-    status: 'COMPLETED'
-  },
-  {
-    id: 5,
-    name: 'Rinjani 100 Ultra Trail',
-    slug: 'rinjani-100-ultra-trail-2024',
-    eventDate: '2024-10-05',
-    location: 'Lombok, NTB',
-    categories: [1, 2],
-    status: 'DRAFT'
-  },
-  {
-    id: 6,
-    name: 'Bandung Color Run 5K',
-    slug: 'bandung-color-run-2024',
-    eventDate: '2024-07-20',
-    location: 'Bandung, Jawa Barat',
-    categories: [1],
-    status: 'COMPLETED'
-  }
-]
-
 function normalizeEvent(event) {
   return {
     ...event,
     date: event.eventDate || event.date,
     categoryCount: Array.isArray(event.categories) ? event.categories.length : (event.categoryCount || 0),
-    status: mapEventStatus(event.status)
+    status: mapEventStatus(event.status),
+    image: event.bannerUrl || event.imageUrl || event.image || '/image/gunung_bandung.jpg'
   }
 }
 
@@ -102,10 +46,16 @@ export default function EventsPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['events', { status: activeFilter !== 'all' ? activeFilter : undefined }],
     queryFn: () => getEvents({ status: activeFilter !== 'all' ? activeFilter : undefined }),
-    retry: false
+    retry: 1
   })
 
-  const rawEvents = data?.data?.events || data?.data || data || mockEvents
+  const rawEvents = Array.isArray(data?.data?.events)
+    ? data.data.events
+    : Array.isArray(data?.data)
+      ? data.data
+      : Array.isArray(data)
+        ? data
+        : []
   const events = rawEvents.map(normalizeEvent)
 
   const filtered = events.filter((event) => {
@@ -128,33 +78,44 @@ export default function EventsPage() {
   return (
     <div>
       {/* Hero banner */}
-      <div className="bg-gradient-to-br from-primary-800 via-primary-700 to-primary-600 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
-          <h1 className="text-4xl md:text-5xl font-extrabold mb-4">
-            Temukan dan Daftar Race Impianmu
+      <div
+        className="relative bg-[#0d2218] text-white py-16 sm:py-20 border-b border-lime/20 overflow-hidden shadow-md"
+        style={{
+          backgroundImage: `linear-gradient(to right, rgba(13, 34, 24, 0.94), rgba(13, 34, 24, 0.85), rgba(13, 34, 24, 0.78)), url("/image/gunung_bandung.jpg")`,
+          backgroundPosition: 'center 40%',
+          backgroundSize: 'cover'
+        }}
+      >
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center z-10">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-forest/80 border border-lime/30 text-lime text-xs font-mono font-bold tracking-widest uppercase mb-4 shadow-sm">
+            <span>↟</span>
+            <span>NORTH BANDUNG TRAIL EVENTS</span>
+          </div>
+          <h1 className="font-heading font-extrabold text-3xl sm:text-5xl text-white tracking-tight mb-4">
+            Jelajahi &amp; Daftar Race Impianmu
           </h1>
-          <p className="text-blue-200 text-lg max-w-2xl mx-auto">
-            Jelajahi ratusan event lari trail, marathon, dan ultra dari seluruh penjuru Indonesia. Daftar online, mudah dan cepat.
+          <p className="text-lime/90 text-base sm:text-lg max-w-2xl mx-auto font-sans leading-relaxed">
+            Pilihan ajang lari trail, mountain race, dan eksplorasi alam terbuka. Pilih kategori dan amankan slot race-mu sekarang.
           </p>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         {/* Search and filters */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-8">
+        <div className="bg-paper rounded-2xl shadow-sm border border-ink/10 p-5 mb-8">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-forest" />
               <input
                 type="text"
                 placeholder="Cari event berdasarkan nama atau lokasi..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm"
+                className="w-full pl-10 pr-4 py-2.5 border border-ink/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-forest focus:border-transparent text-sm bg-white text-ink"
               />
             </div>
-            <div className="flex items-center text-sm text-gray-500">
-              <Filter className="h-4 w-4 mr-1" />
+            <div className="flex items-center text-sm font-heading font-bold text-ink">
+              <Filter className="h-4 w-4 mr-1 text-forest" />
               <span>{filtered.length} event</span>
             </div>
           </div>
@@ -164,10 +125,10 @@ export default function EventsPage() {
               <button
                 key={key}
                 onClick={() => setActiveFilter(key)}
-                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                className={`px-4 py-1.5 rounded-full text-xs font-heading font-bold uppercase tracking-wider transition-all ${
                   activeFilter === key
-                    ? 'bg-primary-600 text-white'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    ? 'bg-forest text-lime shadow-md border border-lime/30'
+                    : 'bg-cream text-ink/75 hover:bg-forest/10 hover:text-ink'
                 }`}
               >
                 {label}
@@ -178,14 +139,14 @@ export default function EventsPage() {
 
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
-            <Loader2 className="h-8 w-8 animate-spin text-primary-600" />
-            <span className="ml-3 text-gray-500">Memuat event...</span>
+            <Loader2 className="h-8 w-8 animate-spin text-forest" />
+            <span className="ml-3 text-muted font-medium">Memuat event...</span>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-20">
-            <div className="text-6xl mb-4">🏁</div>
-            <h3 className="text-xl font-semibold text-gray-700 mb-2">Tidak ada event ditemukan</h3>
-            <p className="text-gray-400">Coba ubah kata kunci atau filter</p>
+          <div className="text-center py-20 bg-paper rounded-2xl border border-ink/10 p-8">
+            <div className="text-5xl mb-3 text-forest">↟</div>
+            <h3 className="text-xl font-heading font-bold text-ink mb-2">Tidak ada event ditemukan</h3>
+            <p className="text-muted text-sm">Coba ubah kata kunci pencarian atau pilih filter kategori lain.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">

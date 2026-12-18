@@ -35,6 +35,8 @@ import {
   verifyPromoCode,
 } from '../controllers/payment.controller.js'
 
+import { uploadImage } from '../controllers/upload.controller.js'
+
 const router = Router()
 
 // ── Public routes (no auth required) ─────────────────────────────────────────
@@ -82,6 +84,9 @@ router.delete('/admin/events/:eventId/categories/:categoryId', ...adminMiddlewar
 
 // Admin export (CSV)
 router.get('/admin/export', ...adminMiddleware, exportRegistrationsCSV)
+
+// Admin upload image
+router.post('/admin/upload', ...adminMiddleware, uploadImage)
 
 // Admin promo codes
 router.post('/admin/promo-codes', ...adminMiddleware, async (req, res) => {

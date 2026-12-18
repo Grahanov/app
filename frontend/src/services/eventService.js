@@ -50,6 +50,14 @@ export const eventService = {
   },
 
   /**
+   * Upload image (base64 data URL) and save to server
+   */
+  async uploadImage(imageDataUrl, folder = 'events') {
+    const response = await api.post('/admin/upload', { image: imageDataUrl, folder })
+    return response.data
+  },
+
+  /**
    * Delete or archive a category from an event
    */
   async deleteCategory(eventId, categoryId) {

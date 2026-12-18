@@ -27,7 +27,10 @@ import {
   Layers,
   Sparkles,
   Award,
-  Tag
+  Tag,
+  UploadCloud,
+  RefreshCw,
+  Image as ImageIcon
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
@@ -70,6 +73,253 @@ function formatDateForInput(dateStr) {
   const d = new Date(dateStr)
   if (isNaN(d.getTime())) return ''
   return d.toISOString().split('T')[0]
+}
+
+/**
+ * Resize and optimize image according to web standards
+ * Default: max 1200x800px, quality 0.82, outputs WebP/JPEG dataUrl
+ */
+function resizeAndOptimizeImage(file, maxWidth = 1200, maxHeight = 800, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    // Validate MIME type
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg']
+    if (!validTypes.includes(file.type)) {
+      return reject(new Error('Format file tidak didukung! Gunakan file JPG, PNG, atau WebP.'))
+    }
+
+    // Validate size limit (10MB raw file before resizing)
+    const MAX_SIZE = 10 * 1024 * 1024
+    if (file.size > MAX_SIZE) {
+      return reject(new Error('Ukuran file awal melebihi batas maksimal 10MB!'))
+    }
+
+    const reader = new FileReader()
+    reader.readAsDataURL(file)
+    reader.onload = (e) => {
+      const img = new window.Image()
+      img.src = e.target.result
+      img.onload = () => {
+        let width = img.width
+        let height = img.height
+
+        // Sizing according to web standard preserving aspect ratio
+        if (width > maxWidth || height > maxHeight) {
+          const ratio = Math.min(maxWidth / width, maxHeight / height)
+          width = Math.round(width * ratio)
+          height = Math.round(height * ratio)
+        }
+
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        const ctx = canvas.getContext('2d')
+        ctx.imageSmoothingEnabled = true
+        ctx.imageSmoothingQuality = 'high'
+        ctx.drawImage(img, 0, 0, width, height)
+
+        // Web standard optimization:
+        // Use JPEG or WebP for photos (banners) to keep payload ~100-250KB.
+        // For small images (logos <= 400px), PNG is preserved if transparency is needed.
+        let outputMime = 'image/jpeg'
+        if (file.type === 'image/png' && maxWidth <= 400) {
+          outputMime = 'image/png'
+        } else if (file.type === 'image/webp') {
+          outputMime = 'image/webp'
+        }
+
+        let dataUrl = canvas.toDataURL(outputMime, quality)
+
+        // Fallback if dataURL is still unexpectedly huge (> 2MB): re-compress with JPEG
+        if (dataUrl.length > 2 * 1024 * 1024) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.72)
+        }
+
+        resolve({
+          dataUrl,
+          originalSize: file.size,
+          width,
+          height,
+          name: file.name
+        })
+      }
+      img.onerror = () => reject(new Error('Gagal memproses file gambar.'))
+    }
+    reader.onerror = () => reject(new Error('Gagal membaca file dari perangkat.'))
+  })
+}
+
+function EventImageUploader({
+  label,
+  description,
+  value,
+  onChange,
+  maxWidth = 1200,
+  maxHeight = 800,
+  folder = 'events',
+  presetImage = '/image/gunung_bandung.jpg'
+}) {
+  const [isUploading, setIsUploading] = useState(false)
+  const [uploadProgressText, setUploadProgressText] = useState('')
+  const fileInputRef = useRef(null)
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    try {
+      setIsUploading(true)
+      setUploadProgressText('Memproses & mengoptimasi gambar...')
+
+      // 1. Client-side validation & resizing to web standard
+      const optimized = await resizeAndOptimizeImage(file, maxWidth, maxHeight, 0.85)
+
+      setUploadProgressText('Mengunggah ke server...')
+
+      // 2. Upload to backend
+      const res = await eventService.uploadImage(optimized.dataUrl, folder)
+      const serverUrl = res?.data?.url || res?.url
+
+      if (serverUrl) {
+        onChange(serverUrl)
+        toast.success(`${label} berhasil diunggah (${optimized.width}×${optimized.height}px, WebP standard)!`)
+      } else {
+        throw new Error('Server tidak mengembalikan URL gambar yang valid')
+      }
+    } catch (err) {
+      toast.error(err.message || 'Gagal mengunggah gambar')
+    } finally {
+      setIsUploading(false)
+      setUploadProgressText('')
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <label className="block text-xs font-heading font-bold uppercase tracking-wider text-ink">
+          {label}
+        </label>
+        <span className="text-[11px] text-muted">
+          Maks 5MB · Filter (JPG/PNG/WebP) · Max {maxWidth}px
+        </span>
+      </div>
+
+      {description && <p className="text-xs text-muted">{description}</p>}
+
+      {/* Hidden file input */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileChange}
+        accept="image/jpeg,image/png,image/webp,image/jpg"
+        className="hidden"
+      />
+
+      {/* Image Preview or Drop Area */}
+      {value ? (
+        <div className="relative group rounded-xl border border-ink/20 overflow-hidden bg-cream/40 shadow-sm">
+          <div className="relative h-44 w-full overflow-hidden flex items-center justify-center bg-[#11261b]">
+            <img
+              src={value}
+              alt={label}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              onError={(e) => {
+                e.target.src = '/image/gunung_bandung.jpg'
+              }}
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent opacity-85" />
+            <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-xs text-white">
+              <span className="truncate max-w-[240px] font-mono text-[11px] text-lime font-medium">
+                {value}
+              </span>
+              <span className="bg-forest-dark/90 text-lime text-[10px] px-2 py-0.5 rounded font-bold border border-lime/30">
+                Web Standard
+              </span>
+            </div>
+          </div>
+
+          {/* Action bar below preview */}
+          <div className="flex items-center justify-between p-2.5 bg-paper border-t border-ink/10 gap-2">
+            <button
+              type="button"
+              disabled={isUploading}
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-heading font-bold text-forest bg-forest/10 hover:bg-forest hover:text-white transition-colors"
+            >
+              {isUploading ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="w-3.5 h-3.5" />
+              )}
+              <span>{isUploading ? uploadProgressText : 'Browse / Ganti Gambar'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isUploading}
+              onClick={() => onChange('')}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-heading font-bold text-red-600 hover:bg-red-50 transition-colors"
+              title="Hapus gambar"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Hapus</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div
+          onClick={() => !isUploading && fileInputRef.current?.click()}
+          className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2
+            ${isUploading ? 'bg-cream/70 border-forest' : 'border-ink/20 hover:border-forest hover:bg-forest/5 bg-paper'}`}
+        >
+          {isUploading ? (
+            <div className="flex flex-col items-center gap-2 py-3">
+              <Loader2 className="w-8 h-8 text-forest animate-spin" />
+              <p className="text-xs font-bold text-forest">{uploadProgressText}</p>
+            </div>
+          ) : (
+            <>
+              <div className="w-12 h-12 rounded-full bg-forest/10 text-forest flex items-center justify-center shadow-xs">
+                <UploadCloud className="w-6 h-6" />
+              </div>
+              <div>
+                <p className="text-xs font-heading font-bold text-ink">
+                  Klik untuk Browse Image dari Perangkat
+                </p>
+                <p className="text-[11px] text-muted mt-0.5">
+                  Maksimal 5MB · Format JPG, PNG, WebP (Otomatis di-resize sesuai standard web)
+                </p>
+              </div>
+              {presetImage && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onChange(presetImage)
+                  }}
+                  className="mt-1 text-[11px] font-heading font-bold text-forest hover:underline"
+                >
+                  Gunakan gambar lokal ({presetImage})
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Manual URL Input fallback */}
+      <div className="flex items-center gap-2 pt-1">
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Atau masukkan path/URL langsung (misal: /image/gunung_bandung.jpg)"
+          className="flex-1 px-3 py-1.5 text-xs border border-ink/20 rounded-lg bg-paper focus:outline-none focus:border-forest text-ink font-mono"
+        />
+      </div>
+    </div>
+  )
 }
 
 export default function AdminEventsPage() {
@@ -467,7 +717,7 @@ export default function AdminEventsPage() {
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center space-x-4">
-          <div className="p-3 bg-blue-50 text-blue-600 rounded-lg">
+          <div className="p-3 bg-forest/10 text-forest rounded-lg">
             <Calendar className="h-6 w-6" />
           </div>
           <div>
@@ -615,19 +865,15 @@ export default function AdminEventsPage() {
                       {/* Event Banner & Title */}
                       <td className="py-4 px-4 sm:px-6">
                         <div className="flex items-center space-x-3">
-                          <div className="w-14 h-14 rounded-lg bg-gray-100 border border-gray-200 flex-shrink-0 overflow-hidden flex items-center justify-center">
-                            {ev.bannerUrl || ev.imageUrl ? (
-                              <img
-                                src={ev.bannerUrl || ev.imageUrl}
-                                alt={ev.name}
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  e.target.style.display = 'none'
-                                }}
-                              />
-                            ) : (
-                              <Calendar className="h-6 w-6 text-gray-400" />
-                            )}
+                          <div className="w-14 h-14 rounded-lg bg-forest/10 border border-ink/10 flex-shrink-0 overflow-hidden flex items-center justify-center">
+                            <img
+                              src={ev.bannerUrl || ev.imageUrl || '/image/gunung_bandung.jpg'}
+                              alt={ev.name}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                e.target.src = '/image/gunung_bandung.jpg'
+                              }}
+                            />
                           </div>
                           <div className="min-w-0">
                             <span className="font-semibold text-gray-900 block truncate hover:text-primary-600">
@@ -734,7 +980,7 @@ export default function AdminEventsPage() {
                           <button
                             onClick={() => handleOpenDetail(ev)}
                             title="Lihat Detail Event"
-                            className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            className="p-1.5 text-gray-400 hover:text-forest hover:bg-forest/10 rounded-lg transition-colors"
                           >
                             <Eye className="h-4 w-4" />
                           </button>
@@ -938,32 +1184,29 @@ export default function AdminEventsPage() {
                     )}
                   </div>
 
-                  {/* Image URLs */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-gray-100">
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
-                        URL Banner Event
-                      </label>
-                      <input
-                        type="url"
-                        value={formData.bannerUrl}
-                        onChange={(e) => setFormData({ ...formData, bannerUrl: e.target.value })}
-                        placeholder="https://images.unsplash.com/..."
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
-                        URL Logo Event
-                      </label>
-                      <input
-                        type="url"
-                        value={formData.logoUrl}
-                        onChange={(e) => setFormData({ ...formData, logoUrl: e.target.value })}
-                        placeholder="https://.../logo.png"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary-500"
-                      />
-                    </div>
+                  {/* Image Uploaders (Banner & Logo) */}
+                  <div className="pt-3 border-t border-ink/10 space-y-4">
+                    <EventImageUploader
+                      label="Banner Event (Landscape)"
+                      description="Foto utama event untuk hero, card, dan halaman detail (Ukuran web standard: max 1200x800px)"
+                      value={formData.bannerUrl}
+                      onChange={(url) => setFormData({ ...formData, bannerUrl: url, imageUrl: url })}
+                      maxWidth={1200}
+                      maxHeight={800}
+                      folder="events"
+                      presetImage="/image/gunung_bandung.jpg"
+                    />
+
+                    <EventImageUploader
+                      label="Logo Event / Icon"
+                      description="Logo resmi atau badge event (Ukuran web standard: max 400x400px)"
+                      value={formData.logoUrl}
+                      onChange={(url) => setFormData({ ...formData, logoUrl: url })}
+                      maxWidth={400}
+                      maxHeight={400}
+                      folder="logos"
+                      presetImage=""
+                    />
                   </div>
                 </div>
               )}
@@ -1432,7 +1675,7 @@ export default function AdminEventsPage() {
                 <div>
                   <span className="text-gray-400 block mb-0.5">Kuota Keseluruhan:</span>
                   <span className="font-semibold text-gray-800 flex items-center">
-                    <Users className="h-3.5 w-3.5 mr-1 text-blue-500" />
+                    <Users className="h-3.5 w-3.5 mr-1 text-forest" />
                     {selectedEvent._count?.registrations || 0} / {selectedEvent.maxParticipants || 1000} Peserta
                   </span>
                 </div>

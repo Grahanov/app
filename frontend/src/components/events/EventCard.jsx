@@ -32,7 +32,9 @@ export default function EventCard({ event }) {
     location = 'Bandung Utara',
     categoryCount = 3,
     status = 'open',
-    image = null
+    image = null,
+    bannerUrl = null,
+    imageUrl = null
   } = event || {}
 
   const formattedDate = new Date(date).toLocaleDateString('id-ID', {
@@ -41,16 +43,22 @@ export default function EventCard({ event }) {
     year: 'numeric'
   })
 
-  const fallbackImage = '/image/sukawarna.jpeg'
+  const fallbackImage = '/image/gunung_bandung.jpg'
+  const displayImage = bannerUrl || imageUrl || image || fallbackImage
 
   return (
     <div className="bg-paper rounded-2xl border border-ink/10 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col group">
       {/* Event Image */}
-      <div className="relative h-52 bg-forest overflow-hidden">
+      <Link to={`/events/${slug}`} className="block relative h-52 bg-forest overflow-hidden cursor-pointer">
         <img
-          src={image || fallbackImage}
+          src={displayImage}
           alt={name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+          onError={(e) => {
+            if (e.target.src !== window.location.origin + fallbackImage) {
+              e.target.src = fallbackImage
+            }
+          }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent" />
         <div className="absolute top-4 right-4">
@@ -61,14 +69,16 @@ export default function EventCard({ event }) {
             TRAIL RACE
           </span>
         </div>
-      </div>
+      </Link>
 
       {/* Event info */}
       <div className="p-6 flex-1 flex flex-col justify-between">
         <div>
-          <h3 className="font-heading font-extrabold text-xl text-ink mb-4 line-clamp-2 group-hover:text-forest transition-colors">
-            {name}
-          </h3>
+          <Link to={`/events/${slug}`} className="block">
+            <h3 className="font-heading font-extrabold text-xl text-ink mb-4 line-clamp-2 group-hover:text-forest transition-colors cursor-pointer">
+              {name}
+            </h3>
+          </Link>
 
           <div className="space-y-2.5 mb-6 text-sm text-muted">
             <div className="flex items-center">

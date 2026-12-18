@@ -192,7 +192,7 @@ export default function HomePage() {
       </section>
 
       {/* ── 4. Manifesto Section ───────────────────────────────────────── */}
-      <section className="bg-forest text-white py-24 sm:py-28 relative overflow-hidden">
+      <section className="bg-forest text-black py-24 sm:py-28 relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
             <div>
@@ -203,7 +203,7 @@ export default function HomePage() {
                 One trail. <br />
                 Many stories.
               </h2>
-              <p className="text-white/75 text-base sm:text-lg leading-relaxed">
+              <p className="text-black/75 text-base sm:text-lg leading-relaxed">
                 Kami percaya alam punya cara sederhana untuk mendekatkan
                 manusia. Di jalur yang sama, kita belajar menghargai perbedaan,
                 menjaga alam, dan memberi ruang bagi satu sama lain.
@@ -358,18 +358,18 @@ export default function HomePage() {
       </section>
 
       {/* ── 7. Join Section (#join) ───────────────────────────────────── */}
-      <section id="join" className="py-24 bg-[#e6eadc]">
+      <section id="join" className="py-24 bg-gradient-to-br from-[#11281e] via-[#1a3c2c] to-[#0d2118] text-cream border-y border-lime/20 shadow-inner">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-10">
             <div className="max-w-2xl">
-              <span className="text-xs uppercase tracking-[0.2em] text-forest font-bold block mb-3">
+              <span className="text-xs uppercase tracking-[0.2em] text-lime font-bold block mb-3">
                 Your trail starts here
               </span>
-              <h2 className="font-heading font-extrabold text-3xl sm:text-5xl text-ink tracking-tight mb-4">
+              <h2 className="font-heading font-extrabold text-3xl sm:text-5xl text-white tracking-tight mb-4">
                 Come as you are. <br />
                 Leave with a story.
               </h2>
-              <p className="text-muted text-base sm:text-lg leading-relaxed">
+              <p className="text-cream/80 text-base sm:text-lg leading-relaxed">
                 Sepatu apa pun, pace berapa pun, pengalaman sebanyak apa pun —
                 selalu ada tempat untukmu di perjalanan ini. Mari berlari dan
                 menjelajah bersama KauYou!
@@ -379,19 +379,19 @@ export default function HomePage() {
             <div className="flex flex-col sm:flex-row gap-4">
               <Link
                 to="/events"
-                className="inline-flex items-center justify-center gap-2 bg-forest hover:bg-forest-dark text-white font-heading font-bold text-sm px-8 py-4 rounded-full transition-all shadow-md"
+                className="inline-flex items-center justify-center gap-2 bg-lime hover:bg-lime-hover text-ink font-heading font-bold text-sm px-8 py-4 rounded-full transition-all shadow-lg hover:scale-[1.02]"
               >
                 <span>Daftar Event Lomba</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <a
-                href="https://www.instagram.com/"
+                href="https://www.instagram.com/haikauyou/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 bg-white/80 hover:bg-white text-ink font-heading font-bold text-sm px-8 py-4 rounded-full border border-forest/20 transition-all"
+                className="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white font-heading font-bold text-sm px-8 py-4 rounded-full border border-lime/30 transition-all hover:scale-[1.02]"
               >
                 <span>Connect with KauYou!</span>
-                <ArrowUpRight className="w-4 h-4 text-forest" />
+                <ArrowUpRight className="w-4 h-4 text-lime" />
               </a>
             </div>
           </div>

@@ -56,7 +56,7 @@ function PricingTierBadge({ tier }) {
     )
   }
   return (
-    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">
+    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-forest/10 text-forest border border-forest/25">
       Regular
     </span>
   )
@@ -179,7 +179,7 @@ function CategoryCard({ category, slug, isOpen }) {
         ) : (
           <Link
             to={`/events/${slug}/register?categoryId=${category.id}`}
-            className="flex items-center justify-center gap-1.5 w-full bg-primary-600 hover:bg-primary-700 text-white py-2.5 px-4 rounded-xl transition-colors font-bold text-xs sm:text-sm shadow-sm shadow-primary-600/20"
+            className="flex items-center justify-center gap-1.5 w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-4 rounded-xl transition-colors font-bold text-xs sm:text-sm shadow-sm shadow-emerald-700/20"
           >
             <span>Daftar Kategori Ini</span>
             <ChevronRight className="h-4 w-4" />
@@ -277,11 +277,11 @@ export default function EventDetailPage() {
     },
     PUBLISHED: {
       label: 'Akan Datang',
-      pillClass: 'bg-blue-500/20 text-blue-200 border-blue-400/40'
+      pillClass: 'bg-forest/40 text-lime border-lime/40'
     },
     ONGOING: {
       label: 'Sedang Berlangsung',
-      pillClass: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40'
+      pillClass: 'bg-forest-light/40 text-lime border-lime/30'
     },
     REGISTRATION_CLOSED: {
       label: 'Pendaftaran Tutup',
@@ -297,7 +297,7 @@ export default function EventDetailPage() {
     }
   }[event.status] || {
     label: 'Akan Datang',
-    pillClass: 'bg-blue-500/20 text-blue-200 border-blue-400/40'
+    pillClass: 'bg-forest/40 text-lime border-lime/40'
   }
 
   const eventDateStr = event.eventDate || event.startDate
@@ -306,15 +306,20 @@ export default function EventDetailPage() {
   return (
     <div className="bg-gray-50/60 min-h-screen pb-16">
       {/* ── HERO BANNER ──────────────────────────────────────────────────────── */}
-      <div className="relative bg-gradient-to-br from-slate-900 via-primary-950 to-primary-900 text-white overflow-hidden">
-        {/* Optional background banner image with dark overlay */}
-        {event.bannerUrl && (
+      <div className="relative bg-gradient-to-br from-[#0c1f16] via-[#153424] to-[#0c1f16] text-white overflow-hidden border-b border-lime/20 shadow-md">
+        {/* Background banner image with dark overlay */}
+        {(event.bannerUrl || event.imageUrl) ? (
           <div
-            className="absolute inset-0 bg-cover bg-center opacity-25 mix-blend-overlay"
-            style={{ backgroundImage: `url(${event.bannerUrl})` }}
+            className="absolute inset-0 bg-cover bg-center opacity-45"
+            style={{ backgroundImage: `url(${event.bannerUrl || event.imageUrl})` }}
+          />
+        ) : (
+          <div
+            className="absolute inset-0 bg-cover bg-center opacity-35"
+            style={{ backgroundImage: `url("/image/gunung_bandung.jpg")` }}
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0a1a12] via-[#0a1a12]/75 to-transparent pointer-events-none" />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
           <Link
@@ -574,7 +579,7 @@ export default function EventDetailPage() {
                 {isOpen ? (
                   <button
                     onClick={() => setActiveTab('categories')}
-                    className="w-full bg-primary-600 hover:bg-primary-700 text-white py-3.5 px-4 rounded-xl font-bold text-sm transition-all shadow-sm shadow-primary-600/30 flex items-center justify-center gap-2"
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 px-4 rounded-xl font-bold text-sm transition-all shadow-sm shadow-emerald-700/20 flex items-center justify-center gap-2"
                   >
                     <span>Pilih Kategori &amp; Daftar</span>
                     <ChevronRight className="h-4 w-4" />

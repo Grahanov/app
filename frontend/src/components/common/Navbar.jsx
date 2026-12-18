@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Menu, X, User, LogOut, LayoutDashboard, Calendar, Trophy, ArrowUpRight } from 'lucide-react'
+import { Menu, X, User, LogOut, LayoutDashboard, Calendar, Trophy, ArrowUpRight, Instagram } from 'lucide-react'
 import useAuthStore from '../../store/authStore.js'
 
 export default function Navbar() {
@@ -20,21 +20,36 @@ export default function Navbar() {
   }
 
   return (
-    <nav className="bg-ink text-white sticky top-0 z-50 border-b border-white/10 shadow-lg">
+    <nav className="bg-gradient-to-r from-[#0b1f16] via-[#153424] to-[#0b1f16] text-white sticky top-0 z-50 border-b border-lime/20 shadow-xl backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Brand Logo */}
-          <Link to="/" className="flex items-center gap-3 group">
-            <span className="w-10 h-10 rounded-full border border-white/40 flex items-center justify-center text-xl font-bold group-hover:border-lime group-hover:text-lime transition-colors">
-              ↟
-            </span>
-            <div className="font-heading font-extrabold tracking-tight leading-tight text-base sm:text-lg">
-              NORTH BANDUNG TRAIL
-              <small className="block font-sans text-[9px] tracking-[0.2em] font-medium text-lime opacity-85">
-                BY KauYou!
-              </small>
-            </div>
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link to="/" className="flex items-center gap-3 group">
+              <span className="w-10 h-10 rounded-full border border-lime/40 bg-forest/40 flex items-center justify-center text-xl font-bold text-lime group-hover:border-lime group-hover:bg-forest transition-colors shadow">
+                ↟
+              </span>
+              <div className="font-heading font-extrabold tracking-tight leading-tight text-base sm:text-lg">
+                NORTH BANDUNG TRAIL
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="font-sans text-[9px] tracking-[0.2em] font-medium text-lime/80">
+                    BY
+                  </span>
+                  <a
+                    href="https://www.instagram.com/haikauyou/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1 font-sans text-[9px] tracking-[0.15em] font-bold text-lime hover:text-white transition-colors bg-lime/10 hover:bg-lime/25 px-1.5 py-0.5 rounded border border-lime/30"
+                    title="Follow KauYou on Instagram"
+                  >
+                    <Instagram className="w-2.5 h-2.5" />
+                    <span>KauYou!</span>
+                  </a>
+                </div>
+              </div>
+            </Link>
+          </div>
 
           {/* Desktop Navigation Links */}
           <div className="hidden md:flex items-center space-x-8 text-sm text-white/85">
@@ -161,7 +176,7 @@ export default function Navbar() {
 
       {/* Mobile menu */}
       {isOpen && (
-        <div className="md:hidden bg-ink border-t border-white/10 px-4 pt-3 pb-6 space-y-2">
+        <div className="md:hidden bg-gradient-to-b from-[#0b1f16] to-[#12281d] border-t border-lime/20 px-4 pt-3 pb-6 space-y-2">
           <NavLink
             to="/"
             end
