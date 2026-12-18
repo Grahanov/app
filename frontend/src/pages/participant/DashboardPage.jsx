@@ -190,7 +190,7 @@ export default function DashboardPage({ defaultTab }) {
         <div className="relative overflow-hidden rounded-3xl bg-ink text-cream p-6 sm:p-8 border border-white/10 shadow-xl">
           <div className="absolute inset-0 z-0">
             <img
-              src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1800&q=80"
+              src="/image/gunung_bandung.jpg"
               alt="Highland Background"
               className="w-full h-full object-cover opacity-20 filter brightness-75 contrast-125"
             />

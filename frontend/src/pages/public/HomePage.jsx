@@ -39,7 +39,7 @@ const mockEvents = [
     location: 'Lembang - Cikole, Bandung Utara',
     categoryCount: 3,
     status: 'open',
-    image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80'
+    image: '/image/gunung_bandung.jpg'
   }
 ]
 
@@ -73,7 +73,7 @@ export default function HomePage() {
         id="home"
         className="relative min-h-[760px] h-[92vh] max-h-[920px] flex items-center text-white bg-[#243d31] overflow-hidden"
         style={{
-          backgroundImage: `url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2200&q=88")`,
+          backgroundImage: `url("/image/gunung_bandung.jpg")`,
           backgroundPosition: 'center 48%',
           backgroundSize: 'cover'
         }}
@@ -241,7 +241,7 @@ export default function HomePage() {
             {/* Card 1 */}
             <article className="group relative h-[420px] rounded-xl overflow-hidden shadow-lg bg-[#43594c] text-white">
               <img
-                src="https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=900&q=85"
+                src="/image/sukawarna2.jpeg"
                 alt="Hutan hijau dan suasana alam pegunungan"
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
@@ -262,7 +262,7 @@ export default function HomePage() {
             {/* Card 2 */}
             <article className="group relative h-[420px] rounded-xl overflow-hidden shadow-lg bg-[#43594c] text-white">
               <img
-                src="https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=900&q=85"
+                src="/image/sukawarna3.jpeg"
                 alt="Sekelompok pendaki menjelajahi jalur alam"
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
@@ -284,7 +284,7 @@ export default function HomePage() {
             {/* Card 3 */}
             <article className="group relative h-[420px] rounded-xl overflow-hidden shadow-lg bg-[#43594c] text-white">
               <img
-                src="https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=900&q=85"
+                src="/image/sukawarna4.jpeg"
                 alt="Pemandangan puncak gunung dan pegunungan"
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
@@ -327,28 +327,28 @@ export default function HomePage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-1 md:row-span-2 overflow-hidden rounded-xl h-[320px] md:h-full">
               <img
-                src="https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=1000&q=85"
+                src="/image/sukawarna.jpeg"
                 alt="Cahaya matahari menembus hutan pinus"
                 className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
               />
             </div>
             <div className="overflow-hidden rounded-xl h-[240px]">
               <img
-                src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=800&q=85"
+                src="/image/sukawarna2.jpeg"
                 alt="Pendaki menikmati pemandangan alam"
                 className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
               />
             </div>
             <div className="overflow-hidden rounded-xl h-[240px]">
               <img
-                src="https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=800&q=85"
+                src="/image/sukawarna3.jpeg"
                 alt="Aktivitas menjelajah jalur alam bersama"
                 className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
               />
             </div>
             <div className="md:col-span-2 overflow-hidden rounded-xl h-[240px]">
               <img
-                src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1200&q=85"
+                src="/image/sukawarna4.jpeg"
                 alt="Lanskap danau dan pegunungan berkabut"
                 className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
               />

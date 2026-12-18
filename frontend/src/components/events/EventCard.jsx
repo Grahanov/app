@@ -16,9 +16,8 @@ function StatusBadge({ status }) {
   }
   return (
     <span
-      className={`inline-flex items-center px-3 py-1 rounded-full text-xs uppercase tracking-wider font-semibold shadow-sm ${
-        styles[status] || styles.upcoming
-      }`}
+      className={`inline-flex items-center px-3 py-1 rounded-full text-xs uppercase tracking-wider font-semibold shadow-sm ${styles[status] || styles.upcoming
+        }`}
     >
       {labels[status] || status}
     </span>
@@ -42,8 +41,7 @@ export default function EventCard({ event }) {
     year: 'numeric'
   })
 
-  const fallbackImage =
-    'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=800&q=80'
+  const fallbackImage = '/image/sukawarna.jpeg'
 
   return (
     <div className="bg-paper rounded-2xl border border-ink/10 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col group">

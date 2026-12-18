@@ -62,7 +62,7 @@ export default function LoginPage() {
       {/* Background Hero Image with Nature Tint */}
       <div className="absolute inset-0 z-0">
         <img
-          src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2200&q=88"
+          src="/image/gunung_bandung.jpg"
           alt="Highland Trail"
           className="w-full h-full object-cover opacity-35 filter brightness-75 contrast-125"
         />
