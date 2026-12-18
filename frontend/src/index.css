@@ -1,3 +1,30 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --ink: #17251f;
+  --forest: #234c3b;
+  --moss: #8da58a;
+  --lime: #d5e6a4;
+  --cream: #f5f4ed;
+  --paper: #fffefa;
+  --muted: #68756d;
+  --line: rgba(23, 37, 31, 0.13);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background-color: var(--cream);
+  color: var(--ink);
+  font-family: 'DM Sans', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6, .font-heading {
+  font-family: 'Manrope', sans-serif;
+}

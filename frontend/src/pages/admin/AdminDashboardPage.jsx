@@ -83,9 +83,9 @@ const mockRecentRegistrations = [
 ]
 
 const statusColors = {
-  confirmed: 'bg-green-100 text-green-800',
-  pending: 'bg-yellow-100 text-yellow-800',
-  cancelled: 'bg-red-100 text-red-800'
+  confirmed: 'bg-forest/15 text-forest border border-forest/20',
+  pending: 'bg-amber-100 text-amber-800 border border-amber-200',
+  cancelled: 'bg-red-100 text-red-700 border border-red-200'
 }
 
 const statusIcons = {
@@ -127,28 +127,28 @@ export default function AdminDashboardPage() {
       icon: ClipboardList,
       label: 'Total Registrations',
       value: stats.totalRegistrations?.toLocaleString('id-ID') || '0',
-      color: 'bg-blue-50 text-blue-600',
+      color: 'bg-forest/10 text-forest',
       trend: '+12% this month'
     },
     {
       icon: DollarSign,
       label: 'Total Revenue',
       value: formatIDR(stats.totalRevenue || 0),
-      color: 'bg-green-50 text-green-600',
+      color: 'bg-lime/40 text-forest',
       trend: '+8% this month'
     },
     {
       icon: Calendar,
       label: 'Active Events',
       value: stats.activeEvents?.toString() || '0',
-      color: 'bg-orange-50 text-orange-600',
+      color: 'bg-moss/20 text-forest',
       trend: '2 upcoming'
     },
     {
       icon: Users,
       label: 'Total Participants',
       value: stats.totalParticipants?.toLocaleString('id-ID') || '0',
-      color: 'bg-purple-50 text-purple-600',
+      color: 'bg-ink/10 text-ink',
       trend: '+245 today'
     }
   ]
@@ -156,66 +156,73 @@ export default function AdminDashboardPage() {
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-2xl font-extrabold text-gray-900">Admin Dashboard</h1>
-        <p className="text-gray-500 mt-1">Overview of all race events and registrations</p>
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-forest/10 border border-forest/20 text-forest text-xs font-heading font-bold uppercase tracking-wider mb-2">
+          <span>↟</span>
+          <span>North Bandung Trail Operations</span>
+        </div>
+        <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-ink">Admin Dashboard</h1>
+        <p className="text-muted text-sm mt-1">Overview of all trail race events, registrations & highland runners</p>
       </div>
 
       {/* Stat Cards */}
       {statsLoading ? (
         <div className="flex items-center justify-center py-10">
-          <Loader2 className="h-6 w-6 animate-spin text-primary-600" />
+          <Loader2 className="h-6 w-6 animate-spin text-forest" />
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           {statCards.map(({ icon: Icon, label, value, color, trend }) => (
             <div
               key={label}
-              className="bg-white rounded-xl border border-gray-100 shadow-sm p-6"
+              className="bg-paper rounded-2xl border border-ink/10 shadow-sm hover:shadow-md transition-all p-6"
             >
               <div className="flex items-center justify-between mb-4">
-                <div className={`p-2.5 rounded-lg ${color}`}>
+                <div className={`p-2.5 rounded-xl ${color}`}>
                   <Icon className="h-5 w-5" />
                 </div>
-                <div className="flex items-center text-xs text-green-600">
+                <div className="flex items-center text-xs font-semibold text-forest">
                   <TrendingUp className="h-3 w-3 mr-1" />
                   {trend}
                 </div>
               </div>
-              <p className="text-2xl font-extrabold text-gray-900 mb-1">{value}</p>
-              <p className="text-sm text-gray-500">{label}</p>
+              <p className="font-heading text-2xl font-extrabold text-ink mb-1">{value}</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-muted font-heading">{label}</p>
             </div>
           ))}
         </div>
       )}
 
       {/* Recent Registrations */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-gray-900">Recent Registrations</h2>
-          <span className="text-xs text-gray-400 bg-gray-100 px-2 py-1 rounded-full">
+      <div className="bg-paper rounded-2xl border border-ink/10 shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-ink/10 flex items-center justify-between bg-cream/30">
+          <div>
+            <h2 className="font-heading text-base font-bold text-ink">Recent Registrations</h2>
+            <p className="text-xs text-muted">Latest trail participant sign-ups</p>
+          </div>
+          <span className="text-[11px] font-heading font-semibold text-forest bg-forest/10 border border-forest/15 px-2.5 py-1 rounded-full">
             Last 5 entries
           </span>
         </div>
 
         {regsLoading ? (
           <div className="flex items-center justify-center py-10">
-            <Loader2 className="h-6 w-6 animate-spin text-primary-600" />
+            <Loader2 className="h-6 w-6 animate-spin text-forest" />
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 border-b border-gray-100">
+              <thead className="bg-cream/50 border-b border-ink/10">
                 <tr>
-                  <th className="px-4 py-3 text-left font-semibold text-gray-600">ID</th>
-                  <th className="px-4 py-3 text-left font-semibold text-gray-600">Participant</th>
-                  <th className="px-4 py-3 text-left font-semibold text-gray-600">Event</th>
-                  <th className="px-4 py-3 text-left font-semibold text-gray-600">Category</th>
-                  <th className="px-4 py-3 text-left font-semibold text-gray-600">Amount</th>
-                  <th className="px-4 py-3 text-left font-semibold text-gray-600">Date</th>
-                  <th className="px-4 py-3 text-left font-semibold text-gray-600">Status</th>
+                  <th className="px-4 py-3 text-left text-xs font-heading font-bold uppercase tracking-wider text-muted">ID</th>
+                  <th className="px-4 py-3 text-left text-xs font-heading font-bold uppercase tracking-wider text-muted">Participant</th>
+                  <th className="px-4 py-3 text-left text-xs font-heading font-bold uppercase tracking-wider text-muted">Event</th>
+                  <th className="px-4 py-3 text-left text-xs font-heading font-bold uppercase tracking-wider text-muted">Category</th>
+                  <th className="px-4 py-3 text-left text-xs font-heading font-bold uppercase tracking-wider text-muted">Amount</th>
+                  <th className="px-4 py-3 text-left text-xs font-heading font-bold uppercase tracking-wider text-muted">Date</th>
+                  <th className="px-4 py-3 text-left text-xs font-heading font-bold uppercase tracking-wider text-muted">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-ink/5">
                 {recentRegistrations.map((reg) => {
                   const regId = reg.registrationCode || reg.id || '-'
                   const participantName = reg.fullName || reg.participantName || reg.user?.fullName || '-'
@@ -249,26 +256,26 @@ export default function AdminDashboardPage() {
                   const StatusIcon = statusIcons[statusKey] || Clock
 
                   return (
-                    <tr key={regId} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 font-mono text-xs text-gray-500">{regId}</td>
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-gray-900">{participantName}</p>
-                        {email && <p className="text-xs text-gray-400">{email}</p>}
+                    <tr key={regId} className="hover:bg-cream/40 transition-colors">
+                      <td className="px-4 py-3.5 font-mono text-xs text-muted font-medium">{regId}</td>
+                      <td className="px-4 py-3.5">
+                        <p className="font-heading font-bold text-ink">{participantName}</p>
+                        {email && <p className="text-xs text-muted">{email}</p>}
                       </td>
-                      <td className="px-4 py-3 text-gray-700 max-w-[150px] truncate">
+                      <td className="px-4 py-3.5 text-ink font-medium max-w-[150px] truncate">
                         {eventName}
                       </td>
-                      <td className="px-4 py-3 text-gray-600">{categoryName}</td>
-                      <td className="px-4 py-3 font-semibold text-gray-900">
+                      <td className="px-4 py-3.5 text-muted">{categoryName}</td>
+                      <td className="px-4 py-3.5 font-heading font-bold text-forest">
                         {formatIDR(amount)}
                       </td>
-                      <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-muted text-xs whitespace-nowrap">
                         {formattedDate}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3.5">
                         <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
-                            statusColors[statusKey] || 'bg-gray-100 text-gray-700'
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-heading font-bold capitalize ${
+                            statusColors[statusKey] || 'bg-cream text-muted border border-ink/10'
                           }`}
                         >
                           {StatusIcon && <StatusIcon className="h-3 w-3 mr-1" />}

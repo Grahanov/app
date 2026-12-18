@@ -186,57 +186,70 @@ export default function DashboardPage({ defaultTab }) {
   return (
     <DashboardLayout>
       <div className="max-w-6xl mx-auto space-y-6">
-        {/* Welcome Header */}
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
-              Halo, {user?.fullName || user?.email || 'Runner'}! 👋
-            </h1>
-            <p className="text-gray-500 text-sm mt-1">
-              Selamat datang di portal peserta North Bandung Trail. Kelola tiket, BIB, race pack, dan hasil lomba Anda di sini.
-            </p>
+        {/* Welcome Header with Highland Theme */}
+        <div className="relative overflow-hidden rounded-3xl bg-ink text-cream p-6 sm:p-8 border border-white/10 shadow-xl">
+          <div className="absolute inset-0 z-0">
+            <img
+              src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1800&q=80"
+              alt="Highland Background"
+              className="w-full h-full object-cover opacity-20 filter brightness-75 contrast-125"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/90 to-forest/80" />
           </div>
 
-          <div className="flex-shrink-0">
-            <Link
-              to="/events"
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-xs sm:text-sm font-semibold shadow-sm shadow-primary-600/20 transition-all"
-            >
-              Daftar Event Baru
-            </Link>
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+            <div>
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-forest/80 border border-lime/30 text-lime text-[11px] font-heading font-bold uppercase tracking-wider mb-2.5">
+                <span>↟</span>
+                <span>North Bandung Trail · Runner Passport</span>
+              </div>
+              <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-cream tracking-tight">
+                Halo, {user?.fullName || user?.email || 'Runner'}! 👋
+              </h1>
+              <p className="text-cream/70 text-xs sm:text-sm mt-1 max-w-2xl leading-relaxed">
+                Selamat datang di portal peserta North Bandung Trail by KauYou!. Kelola registrasi, BIB digital, jadwal race pack, dan catatan waktu Anda.
+              </p>
+            </div>
+
+            <div className="flex-shrink-0">
+              <Link
+                to="/events"
+                className="inline-flex items-center gap-2 px-5 py-3 bg-lime hover:bg-[#e5f2c2] text-ink rounded-xl text-xs sm:text-sm font-heading font-bold shadow-md hover:shadow-lg transition-all"
+              >
+                <span>Daftar Event Baru</span>
+                <span>↗</span>
+              </Link>
+            </div>
           </div>
         </div>
 
         {/* Tab Navigation */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-1.5 flex gap-1 overflow-x-auto">
+        <div className="bg-paper rounded-2xl border border-ink/10 shadow-sm p-1.5 flex gap-1 overflow-x-auto">
           {TABS.map(({ key, path, label, icon: Icon }) => {
             const isActive = activeTab === key
             return (
               <button
                 key={key}
                 onClick={() => handleTabChange(key, path)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap flex-1 justify-center ${
-                  isActive
-                    ? 'bg-primary-600 text-white shadow-sm'
-                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                }`}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-heading font-bold transition-all whitespace-nowrap flex-1 justify-center ${isActive
+                  ? 'bg-forest text-lime shadow-sm'
+                  : 'text-muted hover:bg-cream hover:text-ink'
+                  }`}
               >
-                <Icon className={`h-4 w-4 ${isActive ? 'text-white' : 'text-gray-400'}`} />
+                <Icon className={`h-4 w-4 ${isActive ? 'text-lime' : 'text-muted'}`} />
                 <span>{label}</span>
                 {key === 'registrations' && registrations.length > 0 && (
                   <span
-                    className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] ${
-                      isActive ? 'bg-primary-700 text-white' : 'bg-gray-100 text-gray-600'
-                    }`}
+                    className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] ${isActive ? 'bg-lime text-ink' : 'bg-cream text-muted'
+                      }`}
                   >
                     {registrations.length}
                   </span>
                 )}
                 {key === 'results' && myResults.length > 0 && (
                   <span
-                    className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] ${
-                      isActive ? 'bg-emerald-700 text-white' : 'bg-emerald-100 text-emerald-700 font-bold'
-                    }`}
+                    className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] ${isActive ? 'bg-lime text-ink' : 'bg-moss/20 text-forest font-bold'
+                      }`}
                   >
                     {myResults.length}
                   </span>
@@ -250,24 +263,24 @@ export default function DashboardPage({ defaultTab }) {
         {activeTab === 'registrations' && (
           <div className="space-y-4">
             {/* Filter and Search Bar */}
-            <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="bg-paper rounded-2xl p-4 border border-ink/10 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="relative w-full sm:w-72">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
                 <input
                   type="text"
-                  placeholder="Cari event atau kode..."
+                  placeholder="Cari event atau kode registrasi..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full text-xs pl-9 pr-4 py-2 rounded-xl border-gray-200 focus:border-primary-500 focus:ring-primary-500"
+                  className="w-full text-xs pl-9 pr-4 py-2 rounded-xl bg-cream/40 border border-ink/15 focus:border-forest focus:ring-forest text-ink placeholder:text-muted"
                 />
               </div>
 
               <div className="flex items-center gap-2 w-full sm:w-auto">
-                <Filter className="h-4 w-4 text-gray-400 hidden sm:block" />
+                <Filter className="h-4 w-4 text-muted hidden sm:block" />
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="w-full sm:w-auto text-xs rounded-xl border-gray-200 focus:border-primary-500 focus:ring-primary-500 py-2 px-3"
+                  className="w-full sm:w-auto text-xs rounded-xl bg-cream/40 border border-ink/15 focus:border-forest focus:ring-forest py-2 px-3 text-ink font-medium"
                 >
                   <option value="ALL">Semua Status</option>
                   <option value="PAID">Lunas (Confirmed)</option>
@@ -309,12 +322,12 @@ export default function DashboardPage({ defaultTab }) {
                   return (
                     <div
                       key={reg.id}
-                      className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-5 sm:p-6 hover:shadow-md transition-shadow"
+                      className="bg-paper rounded-2xl border border-ink/10 shadow-sm p-5 sm:p-6 hover:shadow-md hover:border-forest/30 transition-all"
                     >
                       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div className="space-y-2">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-mono text-xs font-bold bg-primary-50 text-primary-700 px-2.5 py-0.5 rounded">
+                            <span className="font-mono text-xs font-bold bg-forest/10 text-forest border border-forest/15 px-2.5 py-0.5 rounded-md">
                               {reg.registrationCode}
                             </span>
                             <StatusBadge status={reg.status} type="registration" />
@@ -323,17 +336,17 @@ export default function DashboardPage({ defaultTab }) {
                             )}
                           </div>
 
-                          <h3 className="text-lg font-bold text-gray-900">
+                          <h3 className="text-lg font-heading font-bold text-ink">
                             {reg.event?.name || 'Race Event'}
                           </h3>
 
-                          <div className="flex items-center gap-4 text-xs text-gray-500 flex-wrap">
-                            <span className="flex items-center gap-1 font-medium text-gray-700">
+                          <div className="flex items-center gap-4 text-xs text-muted flex-wrap">
+                            <span className="flex items-center gap-1 font-medium text-ink">
                               Kategori: {reg.category?.name || 'Open'} ({reg.category?.distance || '-'}K)
                             </span>
                             {reg.event?.eventDate && (
                               <span className="flex items-center gap-1">
-                                <Calendar className="h-3.5 w-3.5 text-gray-400" />
+                                <Calendar className="h-3.5 w-3.5 text-muted" />
                                 {new Date(reg.event.eventDate).toLocaleDateString('id-ID', {
                                   day: 'numeric',
                                   month: 'short',
@@ -343,7 +356,7 @@ export default function DashboardPage({ defaultTab }) {
                             )}
                             {reg.event?.location && (
                               <span className="flex items-center gap-1">
-                                <MapPin className="h-3.5 w-3.5 text-gray-400" />
+                                <MapPin className="h-3.5 w-3.5 text-muted" />
                                 {reg.event.location}
                               </span>
                             )}
@@ -351,12 +364,12 @@ export default function DashboardPage({ defaultTab }) {
                         </div>
 
                         {/* Amount & Actions */}
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 pt-4 lg:pt-0 border-t lg:border-t-0 border-gray-100">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 pt-4 lg:pt-0 border-t lg:border-t-0 border-ink/10">
                           <div className="text-left sm:text-right">
-                            <span className="text-[10px] text-gray-400 uppercase font-bold block">
+                            <span className="text-[10px] text-muted uppercase font-bold block font-heading">
                               Total Biaya
                             </span>
-                            <span className="text-base font-extrabold text-primary-700 font-mono">
+                            <span className="text-base font-extrabold text-forest font-heading">
                               {formatIDR(reg.amount || reg.payment?.amount || 0)}
                             </span>
                           </div>
@@ -364,7 +377,7 @@ export default function DashboardPage({ defaultTab }) {
                           <div className="flex items-center gap-2 w-full sm:w-auto">
                             <Link
                               to={`/dashboard/registrations/${reg.id}`}
-                              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50 transition-colors flex-1 sm:flex-initial"
+                              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-ink/15 text-ink text-xs font-heading font-bold hover:bg-cream/60 transition-colors flex-1 sm:flex-initial"
                             >
                               <Eye className="h-3.5 w-3.5" />
                               Detail Tiket
@@ -374,13 +387,13 @@ export default function DashboardPage({ defaultTab }) {
                               <button
                                 onClick={() => handlePay(reg)}
                                 disabled={payingId === reg.id}
-                                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold shadow-sm transition-colors disabled:opacity-50 flex-1 sm:flex-initial"
+                                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-lime hover:bg-[#e5f2c2] text-ink text-xs font-heading font-bold shadow-sm transition-all disabled:opacity-50 flex-1 sm:flex-initial"
                               >
                                 {payingId === reg.id ? (
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                 ) : (
                                   <>
-                                    <CreditCard className="h-3.5 w-3.5" /> Bayar
+                                    <CreditCard className="h-3.5 w-3.5" /> Bayar Sekarang ↗
                                   </>
                                 )}
                               </button>
@@ -436,10 +449,10 @@ export default function DashboardPage({ defaultTab }) {
                       eventDate={
                         reg.event?.eventDate
                           ? new Date(reg.event.eventDate).toLocaleDateString('id-ID', {
-                              day: 'numeric',
-                              month: 'long',
-                              year: 'numeric'
-                            })
+                            day: 'numeric',
+                            month: 'long',
+                            year: 'numeric'
+                          })
                           : '17 Agustus 2025'
                       }
                       emergencyName={reg.emergencyName}

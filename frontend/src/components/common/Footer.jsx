@@ -1,97 +1,125 @@
 import { Link } from 'react-router-dom'
-import { Flag, Facebook, Twitter, Instagram, Youtube } from 'lucide-react'
+import { Instagram, ArrowUpRight } from 'lucide-react'
 
 export default function Footer() {
   return (
-    <footer className="bg-gray-900 text-gray-300">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+    <footer className="bg-[#14251d] text-white pt-16 pb-10 border-t border-white/10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center pb-10 border-b border-white/15 gap-8">
           {/* Brand */}
-          <div className="col-span-1 md:col-span-2">
-            <div className="flex items-center space-x-2 mb-4">
-              <Flag className="h-8 w-8 text-primary-400" />
-              <span className="text-xl font-bold text-white">North Bandung Trail</span>
+          <Link to="/" className="flex items-center gap-3 group">
+            <span className="w-11 h-11 rounded-full border border-white/35 flex items-center justify-center text-2xl font-bold group-hover:border-lime group-hover:text-lime transition-colors">
+              ↟
+            </span>
+            <div className="font-heading font-extrabold tracking-tight text-xl">
+              NORTH BANDUNG TRAIL
+              <small className="block font-sans text-[10px] tracking-[0.2em] font-medium text-lime opacity-85">
+                BY KauYou!
+              </small>
             </div>
-            <p className="text-gray-400 text-sm leading-relaxed mb-4">
-              North Bandung Trail (northbandungtrail.com) — your end-to-end platform for running race events.
-              From route design to race results, we handle it all.
-            </p>
-            <div className="flex space-x-4">
-              <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                <Facebook className="h-5 w-5" />
-              </a>
-              <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                <Twitter className="h-5 w-5" />
-              </a>
-              <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                <Instagram className="h-5 w-5" />
-              </a>
-              <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                <Youtube className="h-5 w-5" />
-              </a>
-            </div>
-          </div>
+          </Link>
 
-          {/* Quick Links */}
+          {/* Slogan note */}
+          <div className="font-sans text-sm tracking-wider uppercase text-white/60 font-medium">
+            Run · Explore · Connect · Repeat
+          </div>
+        </div>
+
+        {/* Links & Information */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 py-10 border-b border-white/10 text-sm">
           <div>
-            <h3 className="text-white font-semibold mb-4">Quick Links</h3>
-            <ul className="space-y-2 text-sm">
+            <h4 className="font-heading font-bold text-white mb-3 text-xs uppercase tracking-wider text-lime">
+              Navigation
+            </h4>
+            <ul className="space-y-2 text-white/70">
               <li>
-                <Link to="/" className="text-gray-400 hover:text-white transition-colors">
+                <Link to="/" className="hover:text-lime transition-colors">
                   Home
                 </Link>
               </li>
               <li>
-                <Link to="/events" className="text-gray-400 hover:text-white transition-colors">
-                  Events
+                <Link to="/events" className="hover:text-lime transition-colors">
+                  Events & Races
                 </Link>
               </li>
               <li>
-                <Link to="/results" className="text-gray-400 hover:text-white transition-colors">
-                  Results
-                </Link>
-              </li>
-              <li>
-                <Link to="/register" className="text-gray-400 hover:text-white transition-colors">
-                  Sign Up
+                <Link to="/results" className="hover:text-lime transition-colors">
+                  Leaderboard & Results
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Company */}
           <div>
-            <h3 className="text-white font-semibold mb-4">Company</h3>
-            <ul className="space-y-2 text-sm">
+            <h4 className="font-heading font-bold text-white mb-3 text-xs uppercase tracking-wider text-lime">
+              Community
+            </h4>
+            <ul className="space-y-2 text-white/70">
               <li>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  About
+                <a href="#about" className="hover:text-lime transition-colors">
+                  Our Story
                 </a>
               </li>
               <li>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  Contact
+                <a href="#experience" className="hover:text-lime transition-colors">
+                  The Experience
                 </a>
               </li>
               <li>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  Privacy Policy
-                </a>
-              </li>
-              <li>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  Terms of Service
+                <a href="#gallery" className="hover:text-lime transition-colors">
+                  Trail Moments
                 </a>
               </li>
             </ul>
+          </div>
+
+          <div>
+            <h4 className="font-heading font-bold text-white mb-3 text-xs uppercase tracking-wider text-lime">
+              Portal
+            </h4>
+            <ul className="space-y-2 text-white/70">
+              <li>
+                <Link to="/login" className="hover:text-lime transition-colors">
+                  Sign In
+                </Link>
+              </li>
+              <li>
+                <Link to="/register" className="hover:text-lime transition-colors">
+                  Create Account
+                </Link>
+              </li>
+              <li>
+                <Link to="/dashboard" className="hover:text-lime transition-colors">
+                  Participant Dashboard
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="font-heading font-bold text-white mb-3 text-xs uppercase tracking-wider text-lime">
+              Connect
+            </h4>
+            <p className="text-white/60 text-xs mb-3">
+              Mari terhubung dan jelajahi jalur bersama komunitas KauYou!
+            </p>
+            <a
+              href="https://www.instagram.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-xs font-bold bg-white/10 hover:bg-white/20 text-white px-3.5 py-2 rounded-full transition-colors"
+            >
+              <Instagram className="w-3.5 h-3.5 text-lime" />
+              <span>@northbandungtrail</span>
+              <ArrowUpRight className="w-3 h-3 text-lime" />
+            </a>
           </div>
         </div>
 
-        <hr className="border-gray-700 my-8" />
-
-        <div className="flex flex-col md:flex-row items-center justify-between text-sm text-gray-500">
-          <p>© 2024-2026 North Bandung Trail. All rights reserved.</p>
-          <p className="mt-2 md:mt-0">Built with ❤️ for runners</p>
+        {/* Bottom copyright */}
+        <div className="flex flex-col sm:flex-row justify-between items-center pt-8 text-xs text-white/50 gap-4">
+          <span>© 2026 North Bandung Trail · KauYou!</span>
+          <span>Made for the love of trails and togetherness.</span>
         </div>
       </div>
     </footer>

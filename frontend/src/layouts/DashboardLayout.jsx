@@ -32,77 +32,88 @@ export default function DashboardLayout({ children }) {
   }
 
   return (
-    <div className="min-h-screen flex bg-gray-50">
+    <div className="min-h-screen flex bg-cream text-ink font-sans">
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 transform transition-transform duration-200 ease-in-out
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-ink text-cream border-r border-ink/20 transform transition-transform duration-200 ease-in-out flex flex-col
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:static lg:inset-auto`}
       >
-        <div className="flex items-center space-x-3 px-6 py-5 border-b border-gray-200">
-          <Flag className="h-7 w-7 text-primary-600" />
+        <div className="flex items-center space-x-3 px-6 py-5 border-b border-white/10">
+          <div className="w-10 h-10 rounded-full border border-lime/40 bg-forest flex items-center justify-center text-lime text-lg shadow">
+            ↟
+          </div>
           <div>
-            <span className="text-lg font-bold text-gray-900">North Bandung Trail</span>
-            <p className="text-xs text-gray-500">My Account</p>
+            <span className="font-heading font-extrabold text-sm tracking-[0.14em] text-cream uppercase block">
+              North Bandung Trail
+            </span>
+            <p className="text-[10px] font-semibold text-lime uppercase tracking-widest">
+              By KauYou! · Runner
+            </p>
           </div>
           <button
-            className="ml-auto lg:hidden text-gray-400 hover:text-gray-600"
+            className="ml-auto lg:hidden text-cream/70 hover:text-white"
             onClick={() => setSidebarOpen(false)}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <nav className="px-3 py-4 space-y-1">
+        <nav className="px-3 py-5 space-y-1 flex-1 overflow-y-auto">
           {navItems.map(({ to, icon: Icon, label, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+                `flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs font-heading font-bold uppercase tracking-wider transition-all
                 ${isActive
-                  ? 'bg-primary-50 text-primary-700 border border-primary-200'
-                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                  ? 'bg-forest text-lime shadow-md border-l-4 border-lime'
+                  : 'text-cream/70 hover:bg-forest/40 hover:text-cream'
                 }`
               }
             >
-              <Icon className="h-5 w-5 flex-shrink-0" />
+              <Icon className="h-4 w-4 flex-shrink-0" />
               <span>{label}</span>
             </NavLink>
           ))}
         </nav>
 
-        <div className="absolute bottom-0 left-0 right-0 px-3 py-4 border-t border-gray-200">
+        <div className="px-3 py-4 border-t border-white/10">
           <button
             onClick={handleLogout}
-            className="flex items-center space-x-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-red-50 hover:text-red-600 transition-colors"
+            className="flex items-center space-x-3 w-full px-3.5 py-2.5 rounded-xl text-xs font-heading font-bold uppercase tracking-wider text-cream/70 hover:bg-red-950/40 hover:text-red-300 transition-colors"
           >
-            <LogOut className="h-5 w-5" />
-            <span>Logout</span>
+            <LogOut className="h-4 w-4" />
+            <span>Sign Out</span>
           </button>
         </div>
       </aside>
 
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+          className="fixed inset-0 bg-ink/70 backdrop-blur-xs z-40 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+        <header className="bg-paper border-b border-ink/10 px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-xs">
           <button
-            className="lg:hidden text-gray-500 hover:text-gray-700"
+            className="lg:hidden text-ink/70 hover:text-ink mr-3"
             onClick={() => setSidebarOpen(true)}
           >
             <Menu className="h-6 w-6" />
           </button>
-          <div className="flex items-center space-x-2 text-sm text-gray-600">
-            <div className="bg-primary-100 rounded-full p-1.5">
-              <User className="h-4 w-4 text-primary-600" />
+          <div className="flex-1 lg:flex-none">
+            <h1 className="font-heading text-base font-bold text-ink">
+              Runner Portal & Trail Passport
+            </h1>
+          </div>
+          <div className="flex items-center space-x-2 text-xs text-ink bg-cream px-3 py-1.5 rounded-full border border-ink/10 font-heading">
+            <div className="bg-forest rounded-full p-1 text-lime">
+              <User className="h-3.5 w-3.5" />
             </div>
-            <span className="font-medium">{user?.fullName || user?.email || 'Participant'}</span>
+            <span className="font-bold">{user?.fullName || user?.email || 'Participant'}</span>
           </div>
         </header>
 

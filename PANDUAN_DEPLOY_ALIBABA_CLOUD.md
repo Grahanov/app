@@ -125,7 +125,7 @@ Eksekusi perintah SQL berikut (ganti `PasswordKuat123!` dengan password pilihan 
 ```sql
 CREATE DATABASE rems_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-CREATE USER 'rems_user'@'localhost' IDENTIFIED BY 'PasswordKuat123!';
+CREATE USER 'rems_user'@'localhost' IDENTIFIED BY 'eeSQ2UPE89Ly2G!';
 GRANT ALL PRIVILEGES ON rems_db.* TO 'rems_user'@'localhost';
 FLUSH PRIVILEGES;
 EXIT;
